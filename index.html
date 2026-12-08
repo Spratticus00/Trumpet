@@ -396,17 +396,17 @@ const DEPTS=['Public Safety','Information Technology','Faculty','Administration 
 function seedPeople(){
  let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
  const F=['Aaron','Abigail','Benjamin','Clara','Daniel','Elena','Ethan','Grace','Hannah','Isaac','Jacob','Joanna','Jonah','Leah','Levi','Lydia','Matthew','Miriam','Nathan','Naomi','Paul','Phoebe','Peter','Rachel','Samuel','Sarah','Simon','Tabitha','Timothy','Esther','Andrew','Martha','Philip','Anna','Silas','Ruth'];
- const L=['Albrecht','Becker','Brandt','Carlson','Dietrich','Engel','Fischer','Gerber','Hahn','Hoffmann','Jansen','Keller','Koch','Krause','Lange','Meyer','Nielsen','Olson','Peters','Richter','Schmidt','Schulz','Vogel','Wagner','Weber','Werner','Wolf','Ziegler','Baumann','Hartmann'];
+ const L=['Ashworthy','Bramblecote','Cindermoor','Elmbrook','Glenhollow','Hartsvale','Ivydell','Juniperwell','Kestrelby','Larkhaven','Mossgrove','Oakenfold','Quillmere','Ravensholt','Thornacre','Underhay','Vandermoor','Willowmere','Yarrowby','Brookhallow','Clovermead','Dovecrest','Emberline','Foxmere','Gorsewick','Hollisdale','Marrowby','Pennywell','Rushcombe','Saltmarren'];
  const P=[
-  {id:'u1',name:'Dana Whitfield',role:'ps',dept:'Public Safety',title:'Public Safety officer',phone:'260-555-0142',push:true,desktop:true},
-  {id:'u2',name:'Marcus Lee',role:'it',dept:'Information Technology',title:'Systems administrator',phone:'260-555-0178',push:true,desktop:true},
-  {id:'u3',name:'Ruth Anders',role:'faculty',dept:'Faculty',title:'Professor',phone:'260-555-0119',push:true,desktop:true},
-  {id:'u4',name:'Caleb Ortiz',role:'student',dept:'Residential Students',title:'Residential student',phone:'',push:true,desktop:false}];
+  {id:'u1',name:'Dana Thistlewood',role:'ps',dept:'Public Safety',title:'Public Safety officer',phone:'260-555-0142',push:true,desktop:true},
+  {id:'u2',name:'Marcus Fernwick',role:'it',dept:'Information Technology',title:'Systems administrator',phone:'260-555-0178',push:true,desktop:true},
+  {id:'u3',name:'Ruth Ambervale',role:'faculty',dept:'Faculty',title:'Professor',phone:'260-555-0119',push:true,desktop:true},
+  {id:'u4',name:'Caleb Dunhallow',role:'student',dept:'Residential Students',title:'Residential student',phone:'',push:true,desktop:false}];
  const plan=[['ps','Public Safety',6],['it','Information Technology',5],['faculty','Faculty',22],['staff','Administration & Staff',20],['staff','Facilities & Grounds',8],['staff','Student Services',6],['student','Residential Students',58],['student','Commuter Students',36]];
  let n=5;const used=new Set(P.map(p=>p.name));
  for(const [role,dept,k] of plan)for(let i=0;i<k;i++){let nm;do{nm=F[Math.floor(r()*F.length)]+' '+L[Math.floor(r()*L.length)]}while(used.has(nm));used.add(nm);
   const st=role==='student';P.push({id:'u'+n++,name:nm,role,dept,title:st?(dept==='Residential Students'?'Residential student':'Commuter student'):role==='faculty'?'Faculty':role==='ps'?'Public Safety officer':role==='it'?'IT staff':'Staff',phone:r()<.9?'260-555-'+String(1000+Math.floor(r()*8999)).slice(-4):'',push:r()<(st?.82:.7),desktop:!st&&r()<.9})}
- P.forEach(p=>{p.email=p.name.toLowerCase().replace(/[^a-z ]/g,'').replace(' ','.')+'@ctsfw.edu';p.voice=!!p.phone;p.prefs={sms:true,push:true,email:true,desktop:true,voice:true}});
+ P.forEach(p=>{p.email=p.name.toLowerCase().replace(/[^a-z ]/g,'').replace(' ','.')+'@campus.edu';p.voice=!!p.phone;p.prefs={sms:true,push:true,email:true,desktop:true,voice:true}});
  return P;
 }
 function seedGroups(P){
@@ -420,13 +420,13 @@ function seedGroups(P){
 function seedHistory(){
  const now=Date.now(),d=864e5;
  return [
-  {id:'h3',t:now-2*d-3*36e5,tpl:'weather',title:'Weather Related (Natural Disaster)',by:'Dana Whitfield',aud:'Everyone',loc:'All campus',det:'Classes are cancelled today due to snow. Offices open at 10 a.m.',counts:{sms:141,push:126,email:162,desktop:66},total:162,status:'sent',acks:{safe:118,help:0}},
-  {id:'h2',t:now-8*d-5*36e5,tpl:'utility',title:'Utility Emergency',by:'Marcus Lee',aud:'Facilities & Grounds, Administration & Staff, Faculty',loc:'Library and Luther Hall',det:'Power is out in the Library and Luther Hall. Crews expect power back by 3 p.m.',counts:{sms:46,push:35,email:51,desktop:45},total:51,status:'sent',acks:{safe:37,help:1}},
-  {id:'h1',t:now-23*d-9*36e5,tpl:'timely',title:'Timely Warning',by:'Dana Whitfield',aud:'Everyone',loc:'North parking lot',det:'A vehicle break-in was reported overnight in the north parking lot.',counts:{sms:144,push:128,email:162,desktop:66},total:162,status:'sent',acks:{safe:0,help:0}}];
+  {id:'h3',t:now-2*d-3*36e5,tpl:'weather',title:'Weather Related (Natural Disaster)',by:'Dana Thistlewood',aud:'Everyone',loc:'All campus',det:'Classes are cancelled today due to snow. Offices open at 10 a.m.',counts:{sms:141,push:126,email:162,desktop:66},total:162,status:'sent',acks:{safe:118,help:0}},
+  {id:'h2',t:now-8*d-5*36e5,tpl:'utility',title:'Utility Emergency',by:'Marcus Fernwick',aud:'Facilities & Grounds, Administration & Staff, Faculty',loc:'Library and Luther Hall',det:'Power is out in the Library and Luther Hall. Crews expect power back by 3 p.m.',counts:{sms:46,push:35,email:51,desktop:45},total:51,status:'sent',acks:{safe:37,help:1}},
+  {id:'h1',t:now-23*d-9*36e5,tpl:'timely',title:'Timely Warning',by:'Dana Thistlewood',aud:'Everyone',loc:'North parking lot',det:'A vehicle break-in was reported overnight in the north parking lot.',counts:{sms:144,push:128,email:162,desktop:66},total:162,status:'sent',acks:{safe:0,help:0}}];
 }
 
 /* state */
-const KEY='trumpet-demo-v2';
+const KEY='trumpet-demo-v3';
 let S;
 function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:seedHistory(),settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260.452.2110',approval:false},me:null}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
@@ -463,7 +463,7 @@ function vLogin(){
  const demo=['u1','u2','u3','u4'].map(id=>S.people.find(p=>p.id===id)).filter(Boolean);
  return `<div class="login"><section class="lpic"><img class="applogo" src="icons/icon-512.png" alt="Trumpet app icon" width="200" height="200"><div><h1>Trumpet</h1><p style="margin-top:12px;font-size:18px">Emergency alerts for ${esc(S.settings.campus)}. Text, push, email, desktop pop-up and voice call, sent from one screen.</p></div></section>
  <section class="lform"><div class="lcard"><div><h2>Sign in</h2><p class="muted" style="margin-top:8px">Use your campus account.</p></div>
- <form id="loginf" style="display:grid;gap:12px"><label class="f">Campus email<input id="lemail" type="email" autocomplete="username" placeholder="name@ctsfw.edu" required></label><label class="f">Password<input id="lpass" type="password" autocomplete="current-password" required></label><p id="lerr" class="small" style="color:var(--redink);display:none">No account found for that email.</p><button class="btn dark" type="submit">Sign in</button></form>
+ <form id="loginf" style="display:grid;gap:12px"><label class="f">Campus email<input id="lemail" type="email" autocomplete="username" placeholder="name@campus.edu" required></label><label class="f">Password<input id="lpass" type="password" autocomplete="current-password" required></label><p id="lerr" class="small" style="color:var(--redink);display:none">No account found for that email.</p><button class="btn dark" type="submit">Sign in</button></form>
  ${installTip()}<div class="demo"><p class="small muted">Prototype: tap a sample account to sign in as that role.</p>${demo.map(p=>`<button data-act="as" data-id="${p.id}"><span class="av">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.title)}${' · '+access(p)}</span></span></button>`).join('')}</div></div></section></div>`;
 }
 

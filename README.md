@@ -8,10 +8,10 @@ Trumpet is a proof of concept for a campus-wide emergency notification app. Publ
 
 Open the GitHub Pages link for this repository and tap a sample account to sign in:
 
-- Dana Whitfield, Public Safety: every alert, edits alerts, manages people
-- Marcus Lee, IT: same as Public Safety
-- Ruth Anders, faculty, appointed sender: every alert
-- Caleb Ortiz, student: General Alert only
+- Dana Thistlewood, Public Safety: every alert, edits alerts, manages people
+- Marcus Fernwick, IT: same as Public Safety
+- Ruth Ambervale, faculty, appointed sender: every alert
+- Caleb Dunhallow, student: General Alert only
 
 ## Add it to an iPhone or iPad home screen
 
