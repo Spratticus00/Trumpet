@@ -425,13 +425,30 @@ function seedHistory(){
   {id:'h1',t:now-23*d-9*36e5,tpl:'timely',title:'Timely Warning',by:'Dana Thistlewood',aud:'Everyone',loc:'North parking lot',det:'A vehicle break-in was reported overnight in the north parking lot.',counts:{sms:144,push:128,email:162,desktop:66},total:162,status:'sent',acks:{safe:0,help:0}}];
 }
 
+/* more sample alerts, at least one per severity level */
+function seedMore(P,G){
+ const now=Date.now(),d=864e5,h=36e5,all={all:true,depts:[],groups:[],users:[]};
+ const rows=[
+  {id:'h4',t:now-1*d-4*h,tpl:'fire',by:'Dana Thistlewood',aud:all,loc:'Loehe Hall, 2nd floor',det:'A small fire in a second-floor kitchenette has been put out. Loehe Hall has been evacuated while firefighters check for smoke. Stay out until Public Safety gives the all-clear.'},
+  {id:'h5',t:now-4*d-2*h,tpl:'medical',by:'Dana Thistlewood',aud:all,loc:'Wambsganss Gym',det:'Paramedics are treating a person at Wambsganss Gym. Keep the main entrance and the parking lane clear for the ambulance.'},
+  {id:'h6',t:now-12*d-6*h,tpl:'wildlife',by:'Dana Thistlewood',aud:all,loc:'Trail along the river',det:'A coyote was seen at dusk on the trail along the river. Keep your distance and walk with others after dark.'},
+  {id:'h7',t:now-16*d-1*h,tpl:'general',by:'Marcus Fernwick',aud:all,loc:'Kramer Chapel, lower level',det:'The lower level of Kramer Chapel is closed while a water leak is repaired. Use the main entrance for services.'},
+  {id:'h8',t:now-30*d-5*h,tpl:'hazmat',by:'Dana Thistlewood',aud:all,loc:'Maintenance building',det:'A cleaning chemical spilled in the Maintenance building. The area is blocked off and the fire department is cleaning it up. Stay away from the Maintenance building until further notice.'},
+  {id:'h9',t:now-30*d-4*h,tpl:'crisis',by:'Marcus Fernwick',aud:{all:false,depts:[],groups:['g-cct'],users:[]},loc:'Jerome Hall (Dorm A) conference room',det:'The Crisis Communication Team is being activated about the chemical spill in the Maintenance building. Report to the Jerome Hall (Dorm A) conference room at 2:00 p.m. Do not speak with the media.'}];
+ const ok=(p,k)=>k==='sms'||k==='voice'?!!p.phone:k==='email'?true:k==='push'?p.push:p.desktop;
+ return rows.map(r=>{const t=TPL.find(x=>x.id===r.tpl),ids=new Set();if(!r.aud.all)G.forEach(g=>{if(r.aud.groups.includes(g.id))g.members.forEach(i=>ids.add(i))});
+  const list=r.aud.all?P:P.filter(p=>ids.has(p.id)),counts={};DEFCH[t.sev].forEach(k=>counts[k]=list.filter(p=>ok(p,k)).length);
+  const label=r.aud.all?'Everyone':r.aud.groups.map(g=>G.find(x=>x.id===g)?.name).join(', ');
+  return {id:r.id,t:r.t,tpl:r.tpl,title:t.name,by:r.by,aud:label,loc:r.loc,det:r.det,counts,total:list.length,status:'sent',acks:{safe:t.sev==='crit'?Math.round(list.length*.7):0,help:r.tpl==='fire'?1:0},comp:{id:r.tpl,aud:r.aud}}});
+}
 /* state */
 const KEY='trumpet-demo-v3';
 let S;
-function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:seedHistory(),settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260.452.2110',approval:false},me:null}}
+function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:seedHistory().concat(seedMore(P,G)),mig3:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260.452.2110',approval:false},me:null}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.people)S=fresh();
 if(!S.mig1){const t=S.tpls.find(x=>x.id==='trauma');if(t&&t.sev==='adv'){t.sev='crit';CH.forEach(([k])=>t.channels[k]=true)}S.mig1=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.mig3){const add=seedMore(S.people,S.groups).filter(n=>!S.history.some(h=>h.id===n.id));S.history.push(...add);S.mig3=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig2){const B=JSON.parse(BASE);S.tpls.forEach(t=>{const b=B.find(x=>x.id===t.id);if(b){t.lead=b.lead;t.warn=b.warn;t.steps=b.steps}});S.mig2=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
