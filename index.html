@@ -439,7 +439,7 @@ const ic=n=>`<i data-lucide="${n}"></i>`;
 const me=()=>S.people.find(p=>p.id===S.me);
 const isAdmin=()=>{const m=me();return m&&(m.role==='ps'||m.role==='it')};
 const canAll=()=>{const m=me();return !!m&&(m.role==='ps'||m.role==='it'||!!m.sender)};
-const access=p=>p.role==='ps'||p.role==='it'?'can send every alert, edit alerts and manage people':p.sender?'appointed sender: can send every alert':'can send General Alerts';
+const access=p=>p.role==='ps'||p.role==='it'?'can send every alert, edit alerts and manage people':p.sender?'appointed sender: can send every alert':'receives alerts, cannot send them';
 const tpl=id=>S.tpls.find(t=>t.id===id);
 const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
 const fmt=t=>{const d=new Date(t);return d.toLocaleDateString([], {month:'short',day:'numeric'})+', '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
@@ -470,7 +470,7 @@ function vLogin(){
 /* shell */
 function vShell(inner){
  const m=me(),a=isAdmin();
- const items=[['send','Send','send'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user'],a&&['settings','Settings','settings']].filter(Boolean);
+ const items=canAll()?[['send','Send','send'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user'],a&&['settings','Settings','settings']].filter(Boolean):[['alerts','Alerts','bell'],['profile','Profile','circle-user']];
  const cur=route.startsWith('alert-')||route.startsWith('edit-')?'send':route;
  return `<div class="app"><nav class="rail"><div class="brand"><img class="bmark" src="icons/icon-192.png" alt="" width="32" height="32">Trumpet</div>${items.map(([h,l,i])=>`<a class="nav ${cur===h?'on':''} ${h==='settings'?'hide-m':''}" href="#${h}">${ic(i)}<span>${l}</span></a>`).join('')}<div class="who"><span class="av">${esc(ini(m.name))}</span><span>${esc(m.name)}<small>${esc(m.dept)}</small></span></div></nav><main>${inner}</main></div>`;
 }
@@ -493,10 +493,10 @@ function newComp(t){return {id:t.id,loc:'',det:t.det,sms:t.sms,pushTitle:t.pushT
 function stepsHtml(t){return `${t.lead?`<div class="steps"><h3>Why you got this alert</h3></div><p class="lead">${esc(t.lead)}</p>`:''}${t.warn?`<p class="callout">${ic('triangle-alert')}<span>${esc(t.warn)}</span></p>`:''}<div class="steps">${t.steps.map(([h,items])=>`<h3>${esc(h)}</h3><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>`}
 function vAlert(id){
  const t=tpl(id);if(!t)return vSend();
- if(id!=='general'&&!canAll()){setTimeout(()=>location.replace('#alert-general'));return ''}
+ if(!canAll()){setTimeout(()=>location.replace('#alerts'));return ''}
  if(!comp||comp.id!==id){comp=newComp(t);preAud=null}
  const c=comp,list=resolve(c.aud),cn=counts(list,c.ch),nch=Object.values(c.ch).filter(Boolean).length;
- const stu=!canAll()&&S.settings.approval;
+ const stu=false;
  const q=ui.addq.trim().toLowerCase(),sugg=q?S.people.filter(p=>p.name.toLowerCase().includes(q)&&!c.aud.users.includes(p.id)).slice(0,5):[];
  return `<div class="crumbs"><a href="#send">Send</a><span class="muted">/</span><span>${esc(t.name)}</span></div>
  <div class="ahead"><span class="bigico s-${t.sev}">${ic(t.icon)}</span><div style="flex:1"><h1>${esc(t.name)}</h1><p style="margin-top:8px"><span class="chip s-${t.sev}">${SEV[t.sev]}</span></p></div>${isAdmin()?`<a class="btn" href="#edit-${t.id}">${ic('pencil')}Edit template</a>`:''}</div>
@@ -532,7 +532,7 @@ function vPeople(){
  return `<div class="head"><div><h1>People</h1><p class="muted">${S.people.length} enrolled · ${S.people.filter(p=>p.sender).length} appointed senders · ${noPhone} without a mobile number</p></div><div class="acts"><button class="btn dark" data-act="addperson">${ic('user-plus')}Add person</button></div></div>
  <div class="tools"><input id="pq" data-ui="q" value="${esc(ui.q)}" placeholder="Search name or email"><select id="pd" data-ui="dept"><option value="">All departments</option>${S.depts.map(d=>`<option ${ui.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="pr" data-ui="role"><option value="">All roles</option>${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ui.role===k?'selected':''}>${v}</option>`).join('')}<option value="sender" ${ui.role==='sender'?'selected':''}>Appointed senders</option></select></div>
  <p class="small muted" style="margin-bottom:8px">Showing ${rows.length}</p>
- <div class="card tablecard"><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Sends all alerts</th><th>Reachable by</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr><td data-l="Name"><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></td><td data-l="Department"><select id="dep-${p.id}" data-act-ch="setdept" data-v="${p.id}" aria-label="Department for ${esc(p.name)}">${S.depts.map(d=>`<option ${p.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></td><td data-l="Role"><select id="role-${p.id}" data-act-ch="setrole" data-v="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l="Sends all alerts">${p.role==='ps'||p.role==='it'?'<span class="small muted">Always</span>':`<input type="checkbox" id="snd-${p.id}" data-act-ch="setsender" data-v="${p.id}" ${p.sender?'checked':''} aria-label="Let ${esc(p.name)} send all alerts">`}</td><td data-l="Reachable by"><span class="reach" title="Text, push, email, desktop"><span class="${p.phone?'y':'n'}">${ic('message-square-text')}</span><span class="${p.push?'y':'n'}">${ic('smartphone')}</span><span class="y">${ic('mail')}</span><span class="${p.desktop?'y':'n'}">${ic('monitor')}</span></span>${p.phone?'':'<span class="small" style="color:var(--redink);margin-left:8px">No phone</span>'}</td><td data-l=""><button class="btn sm" data-act="alertuser" data-v="${p.id}">${ic('megaphone')}Alert</button></td></tr>`).join('')}</tbody></table></div></div>`;
+ <div class="card tablecard"><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Can send alerts</th><th>Reachable by</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr><td data-l="Name"><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></td><td data-l="Department"><select id="dep-${p.id}" data-act-ch="setdept" data-v="${p.id}" aria-label="Department for ${esc(p.name)}">${S.depts.map(d=>`<option ${p.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></td><td data-l="Role"><select id="role-${p.id}" data-act-ch="setrole" data-v="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l="Can send alerts">${p.role==='ps'||p.role==='it'?'<span class="small muted">Always</span>':`<input type="checkbox" id="snd-${p.id}" data-act-ch="setsender" data-v="${p.id}" ${p.sender?'checked':''} aria-label="Let ${esc(p.name)} send alerts">`}</td><td data-l="Reachable by"><span class="reach" title="Text, push, email, desktop"><span class="${p.phone?'y':'n'}">${ic('message-square-text')}</span><span class="${p.push?'y':'n'}">${ic('smartphone')}</span><span class="y">${ic('mail')}</span><span class="${p.desktop?'y':'n'}">${ic('monitor')}</span></span>${p.phone?'':'<span class="small" style="color:var(--redink);margin-left:8px">No phone</span>'}</td><td data-l=""><button class="btn sm" data-act="alertuser" data-v="${p.id}">${ic('megaphone')}Alert</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 /* groups */
@@ -551,6 +551,15 @@ function vHistory(){
  ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
  <div class="body"><p class="msg">${esc(h.det)}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span><span style="color:var(--redink)">Need help: <b>${h.acks.help}</b></span></div>`:''}
  ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
+}
+
+/* alerts received, for people who cannot send */
+function gotIt(h){const m=me();if(h.status!=='sent')return false;if(h.comp)return resolve(h.comp.aud).some(p=>p.id===m.id);return h.aud==='Everyone'||h.aud.split(', ').includes(m.dept)}
+function vInbox(){
+ const m=me(),hs=S.history.filter(gotIt).sort((a,b)=>b.t-a.t);
+ const miss=!m.phone?`<div class="banner"><span>${ic('triangle-alert')} Add your mobile number so you can receive text and voice alerts.</span><a class="btn sm" href="#profile">Update profile</a></div>`:'';
+ return `${miss}<div class="head"><div><h1>Alerts</h1><p class="muted">Emergency alerts sent to you by Public Safety and IT. Open one to see what to do.</p></div></div>
+ ${hs.map((h,i)=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell',steps:[]};return `<details class="h" ${i===0?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.loc||'Campus')}</span></span><span class="t">${esc(fmt(h.t))}</span></summary><div class="body"><p class="msg">${esc(h.det)}</p>${t.steps?stepsHtml(t):''}</div></details>`}).join('')||'<div class="card"><p class="muted">No alerts have been sent to you. When Public Safety or IT sends one, it will appear here.</p></div>'}`;
 }
 
 /* profile */
@@ -573,7 +582,6 @@ function vSettings(){
  if(!isAdmin())return vSend();const s=S.settings;
  return `<div class="head"><div><h1>Settings</h1><p class="muted">For Public Safety and IT.</p></div></div>
  <form id="setf" class="card" style="max-width:720px;display:grid;gap:16px"><label class="f">Campus name<input id="s-campus" name="campus" value="${esc(s.campus)}"></label><label class="f">Public Safety phone<input id="s-ps" name="psPhone" value="${esc(s.psPhone)}"></label>
- <label class="sw"><span><b>Approve General Alerts from everyone else</b><br><span class="small muted">When on, General Alerts from people who are not Public Safety, IT or appointed senders go to Public Safety to approve before anyone else gets them.</span></span><input type="checkbox" name="approval" ${s.approval?'checked':''}></label>
  <div class="acts"><button class="btn dark" type="submit">Save settings</button><button class="btn ghost" type="button" data-act="reset">Reset demo data</button></div></form>`;
 }
 
@@ -581,6 +589,9 @@ function render(){
  const r=document.getElementById('root');
  if(!me()){r.innerHTML=vLogin();icons();return}
  const h=(location.hash||'#send').slice(1);route=h||'send';
+ if(!canAll()&&route!=='alerts'&&route!=='profile'){location.replace('#alerts');route='alerts'}
+ if(canAll()&&route==='alerts')route='history';
+ if(route==='alerts'){r.innerHTML=vShell(vInbox());icons();return}
  let v;
  if(route.startsWith('alert-'))v=vAlert(route.slice(6));
  else if(route.startsWith('edit-'))v=vEdit(route.slice(5));
@@ -595,7 +606,7 @@ function modal(html,cls=''){layer.innerHTML=`<div class="scrim" data-act="scrim"
 const close=()=>{layer.innerHTML=''};
 function phone(title,body,sms,ts){const d=new Date(ts);return `<div class="phone"><div class="screen"><div class="clock">${d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'')}</div><div class="date">${d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}</div><div class="note"><div class="ap"><img src="icons/icon-192.png" alt="" width="16" height="16">TRUMPET · now</div><b>${esc(title)}</b><br>${esc(body)}</div>${sms?`<div class="note sms"><div class="ap">${ic('message-square-text')}MESSAGES · now</div>${esc(sms)}</div>`:''}</div></div>`}
 function confirmSend(){
- const t=tpl(comp.id),c=comp,list=resolve(c.aud),cn=counts(list,c.ch),stu=!canAll()&&S.settings.approval;
+ const t=tpl(comp.id),c=comp,list=resolve(c.aud),cn=counts(list,c.ch),stu=false;
  modal(`<div style="display:flex;gap:16px;align-items:center"><span class="bigico s-${t.sev}" style="width:56px;height:56px">${ic(t.icon)}</span><div><h2>${stu?'Submit':'Send'} ${esc(t.name)}?</h2><p class="muted small" style="margin-top:4px">To ${esc(audLabel(c.aud))} · ${list.length} people</p></div></div>
  <div class="msg">${esc(fill(c.sms,c))}</div>
  <div class="stats">${Object.entries(cn).map(([k,v])=>`<span>${esc(CH.find(x=>x[0]===k)[1])}: <b>${v}</b></span>`).join('')}</div>
@@ -615,7 +626,7 @@ function deliver(h){
 }
 function incoming(h){
  const c=h.comp,t=tpl(c.id);
- layer.innerHTML=`<div class="incoming s-${t.sev}" role="alertdialog" aria-modal="true"><div class="inbox"><span class="pulse">${ic(t.icon)}</span><p style="font-weight:600;opacity:.9">TRUMPET ALERT · ${esc(SEV[t.sev].toUpperCase())}</p><h1>${esc(fill(c.pushTitle,c))}</h1><p style="font-size:19px">${esc(fill(c.pushBody,c))}</p><p style="opacity:.9">${esc(t.lead||'')}</p><div class="acts"><button class="btn w" data-act="ack" data-v="${h.id}" data-k="safe">${ic('check')}I'm safe</button><button class="btn" data-act="ack" data-v="${h.id}" data-k="help">${ic('life-buoy')}I need help</button><a class="btn" href="#alert-${t.id}" data-act="ack" data-v="${h.id}" data-k="">View instructions</a></div><p class="small" style="opacity:.8">This is how the desktop pop-up looks to people who receive this alert.</p></div></div>`;icons();
+ layer.innerHTML=`<div class="incoming s-${t.sev}" role="alertdialog" aria-modal="true"><div class="inbox"><span class="pulse">${ic(t.icon)}</span><p style="font-weight:600;opacity:.9">TRUMPET ALERT · ${esc(SEV[t.sev].toUpperCase())}</p><h1>${esc(fill(c.pushTitle,c))}</h1><p style="font-size:19px">${esc(fill(c.pushBody,c))}</p><p style="opacity:.9">${esc(t.lead||'')}</p><div class="acts"><button class="btn w" data-act="ack" data-v="${h.id}" data-k="safe">${ic('check')}I'm safe</button><button class="btn" data-act="ack" data-v="${h.id}" data-k="help">${ic('life-buoy')}I need help</button><a class="btn" href="${canAll()?'#alert-'+t.id:'#alerts'}" data-act="ack" data-v="${h.id}" data-k="">View instructions</a></div><p class="small" style="opacity:.8">This is how the desktop pop-up looks to people who receive this alert.</p></div></div>`;icons();
 }
 function personForm(){
  modal(`<h2>Add a person</h2><form id="addf" style="display:grid;gap:12px"><label class="f">Full name<input id="a-name" name="name" required></label><label class="f">Campus email<input id="a-email" name="email" type="email" required></label><label class="f">Mobile phone<input id="a-phone" name="phone" type="tel"></label><div class="row"><label class="f">Department<select id="a-dept" name="dept">${S.depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></label><label class="f">Role<select id="a-role" name="role"><option value="student">Student</option><option value="faculty">Faculty</option><option value="staff">Staff</option><option value="ps">Public Safety</option><option value="it">IT</option></select></label></div><div class="mrow"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn dark" type="submit">Add person</button></div></form>`);
@@ -648,7 +659,7 @@ document.addEventListener('click',e=>{
  case 'tch':c.ch[v]=!c.ch[v];render();break;
  case 'confirm':confirmSend();break;
  case 'close':close();break;
- case 'dosend':{const stu=!canAll()&&S.settings.approval;const h=record(comp,stu?'pending':'sent');if(stu){close();toast('Sent to Public Safety for approval');comp=null;go('history')}else deliver(h);break}
+ case 'dosend':{const stu=false;const h=record(comp,stu?'pending':'sent');if(stu){close();toast('Sent to Public Safety for approval');comp=null;go('history')}else deliver(h);break}
  case 'finish':{const h=S.history.find(x=>x.id===v);comp=null;close();const mine=h&&resolve(h.comp.aud).some(p=>p.id===S.me);go('history');if(mine)setTimeout(()=>incoming(h),250);break}
  case 'ack':{const h=S.history.find(x=>x.id===v);if(h&&el.dataset.k){h.acks[el.dataset.k]++;save();toast(el.dataset.k==='safe'?'Marked safe. Thank you.':'Public Safety has been notified that you need help.')}close();render();break}
  case 'test':{const h={id:'test',t:Date.now(),comp:{id:'general',loc:'your devices',det:'This is a test of Trumpet. No action is needed.',pushTitle:'Test alert',pushBody:'{details}',sms:'',ch:{},aud:{all:true,depts:[],groups:[],users:[]}},acks:{safe:0,help:0}};incoming(h);break}
@@ -686,7 +697,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.dataset.gm&&gEdit){const i=gEdit.members.indexOf(el.dataset.gm);el.checked?i<0&&gEdit.members.push(el.dataset.gm):i>=0&&gEdit.members.splice(i,1);const b=layer.querySelector('.modal b');if(b)b.textContent=gEdit.members.length+' members';return}
- if(el.dataset.actCh){const p=S.people.find(x=>x.id===el.dataset.v);if(el.dataset.actCh==='setdept')p.dept=el.value;else if(el.dataset.actCh==='setsender')p.sender=el.checked;else p.role=el.value;save();toast(el.dataset.actCh==='setsender'?(p.sender?p.name+' can now send every alert':p.name+' can send General Alerts only'):p.name+' updated');render();if(p.id===S.me)render();return}
+ if(el.dataset.actCh){const p=S.people.find(x=>x.id===el.dataset.v);if(el.dataset.actCh==='setdept')p.dept=el.value;else if(el.dataset.actCh==='setsender')p.sender=el.checked;else p.role=el.value;save();toast(el.dataset.actCh==='setsender'?(p.sender?p.name+' can now send alerts':p.name+' can no longer send alerts'):p.name+' updated');render();if(p.id===S.me)render();return}
  if(el.closest('#tplf')&&el.type==='checkbox'){el.closest('.tog')?.classList.toggle('on',el.checked)}
  if(el.dataset.ui){ui[el.dataset.ui]=el.value;render()}
 });
@@ -694,7 +705,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
  if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;save();location.hash='send';render()}else document.getElementById('lerr').style.display='block'}
  if(f.id==='proff'){const d=new FormData(f),m=me();m.name=String(d.get('name')).trim()||m.name;m.email=String(d.get('email')).trim()||m.email;m.phone=String(d.get('phone')).trim();if(isAdmin())m.dept=d.get('dept');m.push=d.get('push')==='on';m.desktop=d.get('desktop')==='on';m.prefs.sms=d.get('sms')==='on';m.prefs.voice=d.get('voice')==='on';m.voice=!!m.phone;save();render();toast('Profile saved')}
- if(f.id==='setf'){const d=new FormData(f);S.settings.campus=String(d.get('campus')).trim();S.settings.psPhone=String(d.get('psPhone')).trim();S.settings.approval=d.get('approval')==='on';save();render();toast('Settings saved')}
+ if(f.id==='setf'){const d=new FormData(f);S.settings.campus=String(d.get('campus')).trim();S.settings.psPhone=String(d.get('psPhone')).trim();save();render();toast('Settings saved')}
  if(f.id==='depf'){const n=document.getElementById('newdep').value.trim();if(n&&!S.depts.includes(n)){S.depts.push(n);save();render();toast('Department added')}}
  if(f.id==='addf'){const d=new FormData(f);const p={id:'u'+Date.now(),name:String(d.get('name')).trim(),email:String(d.get('email')).trim().toLowerCase(),phone:String(d.get('phone')).trim(),dept:d.get('dept'),role:d.get('role'),title:'',push:false,desktop:false,prefs:{sms:true,push:true,email:true,desktop:true,voice:true}};p.voice=!!p.phone;S.people.unshift(p);save();close();render();toast(p.name+' added')}
 });
