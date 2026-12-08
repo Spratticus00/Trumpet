@@ -623,10 +623,10 @@ function vSettings(){
  <div class="setgrid">
  <section class="card"><div class="sethead"><h2>Appearance</h2><p class="small muted">Choose light or dark mode for Trumpet on this device.</p></div><div class="seg" role="group" aria-label="Appearance">${seg}</div></section>
  <section class="card"><div class="sethead"><h2>Sign-in PIN</h2></div>${pin}</section>
- ${a?`<form id="setf" class="card" style="display:grid;gap:16px"><div class="sethead"><h2>Campus</h2><p class="small muted">Set these up so another campus can use Trumpet. The phone number updates the bar at the top, the start-up reminder and every alert's instructions.</p></div>
+ ${a?`<form id="setf" class="card" style="display:grid;gap:16px"><div class="sethead"><h2>Campus</h2><p class="small muted">Administrator settings for the whole campus. Changes apply to every user account. The phone number updates the bar at the top, the start-up reminder and every alert's instructions.</p></div>
  <label class="f">Campus name<input id="s-campus" name="campus" value="${esc(st.campus)}" required></label>
  <div class="row"><label class="f">Public Safety phone number<input id="s-ps" name="psPhone" type="tel" value="${esc(st.psPhone)}" required></label><label class="f">Campus extension<input id="s-ext" name="psExt" inputmode="numeric" value="${esc(st.psExt||'')}"></label></div>
- <label class="sw"><span><b>Show example text in empty fields</b><br><span class="small muted">Turn off to clear sample names and places, such as "e.g. Loehe Hall, 2nd floor", from text boxes across the app.</span></span><input type="checkbox" name="examples" ${st.examples!==false?'checked':''}></label>
+ <label class="sw"><span><b>Show example text in empty fields</b><br><span class="small muted">Applies to every user account. Turn off to clear sample names and places, such as "e.g. Loehe Hall, 2nd floor", from text boxes across the app for everyone.</span></span><input type="checkbox" name="examples" ${st.examples!==false?'checked':''}></label>
  <div class="acts"><button class="btn dark" type="submit">Save campus settings</button></div></form>
  <section class="card"><div class="sethead"><h2>Demo data</h2><p class="small muted">Restore the sample people, groups, alert templates and history in this browser.</p></div><div class="acts"><button class="btn" type="button" data-act="reset">Reset demo data</button></div></section>`:''}
  </div>`;
