@@ -1,0 +1,28 @@
+# Trumpet
+
+Trumpet is a proof of concept for a campus-wide emergency notification app. Public Safety and IT (and anyone they appoint) can send any of 16 alert types. Everyone else can send a General Alert. Alerts go out by text, push notification, email, desktop pop-up and voice call, with a one-tap send and a confirmation.
+
+**This is a prototype.** No alerts are actually sent. People, groups and history are sample data, and changes are saved only in the browser you use. Alert information is adapted from the CTSFW Emergency Response Manual (April 2017).
+
+## Try it
+
+Open the GitHub Pages link for this repository and tap a sample account to sign in:
+
+- Dana Whitfield, Public Safety: every alert, edits alerts, manages people
+- Marcus Lee, IT: same as Public Safety
+- Ruth Anders, faculty, appointed sender: every alert
+- Caleb Ortiz, student: General Alert only
+
+## Add it to an iPhone or iPad home screen
+
+1. Open the link in **Safari**.
+2. Tap the **Share** button.
+3. Tap **Add to Home Screen**, then **Add**.
+
+Trumpet then opens full screen from its own icon and keeps working offline after the first visit.
+
+## Files
+
+- `index.html`: the whole app (HTML, CSS and JavaScript)
+- `manifest.webmanifest`, `icons/`: app name and home screen icons
+- `sw.js`: service worker for offline use

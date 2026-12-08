@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171b1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trumpet">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<title>Trumpet</title>
+<meta name="claude:search" content="Trumpet is a working prototype of a campus emergency notification app. Public Safety and IT staff sign in, pick one of sixteen alert types, choose recipients and channels such as text, push, email, desktop pop-up and voice call, and send with one tap and a confirmation. It also manages people, departments, custom groups, editable alert templates with response instructions, and an alert history. It looks like a mass notification or emergency alert system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm, serious control-room tool that must be fast under stress
+   IDEA a fire-alarm panel: raised keys on a steel face plate, one alarm red reserved for sending
+   PICTURE the alert board of raised keys; on sign-in, a drawn trumpet
+   COLOUR 60 neutral canvas and surfaces, 30 charcoal rail and dark controls, 10 alarm red; severity colours only on alert icons and chips
+   TYPE Inter Tight 600-700 for titles and keys + Inter for text
+   LAYOUT charcoal rail + main board on laptop; bottom tab bar and stacked composer on phone
+   SYSTEM 4-point spacing; concentric radii (outer = inner + padding); depth: canvas < surface < raised */
+:root{color-scheme:light dark;
+--canvas:light-dark(#eef1f3,#0f1215);--surface:light-dark(#ffffff,#181c20);--raised:light-dark(#ffffff,#22272c);--tint:light-dark(#f3f5f7,#1e2327);
+--ink:light-dark(#121518,#edf0f2);--mute:light-dark(#58626b,#9aa5ae);--line:light-dark(#dde2e6,#2b3136);
+--rail:light-dark(#171b1f,#0a0c0e);--railhi:light-dark(#252b30,#1a1f23);--railtx:#c3cbd1;
+--red:#e8251a;--redhov:#c91d13;--redink:light-dark(#c01b11,#ff6a60);--ok:light-dark(#137a3a,#4cc27a);
+--crit:#e8251a;--urg:#ee7a00;--adv:#d9a400;--info:#3a6ea5;
+--shc:light-dark(rgba(16,22,28,.08),rgba(0,0,0,.5));
+--e1:0 1px 2px var(--shc),0 1px 1px var(--shc);--e2:0 1px 2px var(--shc),0 4px 8px var(--shc);--e3:0 8px 16px var(--shc),0 24px 48px var(--shc);
+--r4:4px;--r8:8px;--r12:12px;--r16:16px;--r20:20px;--r24:24px;--r28:28px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+#root{min-height:100%;display:grid}
+body{margin:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--canvas);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,3.4vw,40px);font-weight:700;text-wrap:balance}
+h2{font-size:20px;font-weight:600}
+h3{font-size:16px;font-weight:600}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r8);padding:8px 12px;min-height:44px;width:100%}
+textarea{resize:vertical;min-height:88px;line-height:1.5}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--info) 55%,transparent);outline-offset:2px}
+label.f{display:grid;gap:8px;font-size:14px;font-weight:500;color:var(--mute)}
+.lucide{width:20px;height:20px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r8);border:1px solid var(--line);background:var(--surface);box-shadow:var(--e1);font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;color:inherit}
+.btn:hover{background:var(--tint)}
+.btn.dark{background:var(--rail);color:#fff;border-color:var(--rail)}
+.btn.dark:hover{background:var(--railhi)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.red:hover{background:var(--redhov)}
+.btn.ghost{border-color:transparent;background:transparent;box-shadow:none}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;font-size:13px;line-height:1;font-weight:600;white-space:nowrap}
+.s-crit{background:var(--crit);color:#fff}.s-urg{background:var(--urg);color:#fff}.s-adv{background:var(--adv);color:#1a1400}.s-info{background:var(--info);color:#fff}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+/* sign in */
+.login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100%}
+.lpic{background:var(--rail);color:#fff;padding:calc(clamp(32px,5vw,64px) + env(safe-area-inset-top,0px)) clamp(32px,5vw,64px) clamp(32px,5vw,64px);display:grid;align-content:space-between;gap:32px}
+.lpic svg.horn{width:100%;max-width:620px;height:auto}
+.lpic h1{font-size:clamp(44px,6vw,76px);color:#fff}
+.lpic p{color:var(--railtx);max-width:34em}
+.lform{padding:clamp(24px,5vw,64px);display:grid;align-content:center}
+.lcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r24);padding:24px;box-shadow:var(--e2);display:grid;gap:20px;max-width:520px;width:100%}
+.demo{display:grid;gap:8px}
+.install{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:var(--r12);background:var(--tint);font-size:14px}
+.install .lucide{flex:none;margin-top:2px}
+.demo button{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r12);background:var(--surface);cursor:pointer;min-height:56px}
+.demo button:hover{background:var(--tint)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--tint);border:1px solid var(--line);color:var(--ink);flex:none}
+/* shell */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+.rail{background:var(--rail);color:var(--railtx);display:flex;flex-direction:column;gap:4px;padding:calc(16px + env(safe-area-inset-top,0px)) 12px 16px calc(12px + env(safe-area-inset-left,0px));position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 12px 20px;font:700 22px "Inter Tight",sans-serif;color:#fff}
+.brand svg{width:44px;height:24px}
+.nav{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:44px;border-radius:var(--r8);color:var(--railtx);text-decoration:none;font-weight:500}
+.nav:hover{background:var(--railhi);color:#fff}
+.nav.on{background:var(--railhi);color:#fff}
+.nav.on .lucide{color:var(--red)}
+.who{margin-top:auto;display:flex;gap:12px;align-items:center;padding:12px 8px 4px;border-top:1px solid var(--railhi);font-size:14px;color:#fff}
+.who .av{background:var(--railhi);border-color:transparent;color:#fff}
+.who small{display:block;color:var(--railtx)}
+main{padding:calc(clamp(24px,3vw,40px) + env(safe-area-inset-top,0px)) max(3vw,16px,env(safe-area-inset-right,0px)) 48px max(3vw,16px,env(safe-area-inset-left,0px));max-width:1240px;width:100%}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:24px}
+.head p{margin-top:8px}
+.status{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--r12);background:var(--surface);border:1px solid var(--line);box-shadow:var(--e1);font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.banner{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:var(--r12);border:1px solid color-mix(in srgb,var(--urg) 45%,var(--line));background:color-mix(in srgb,var(--urg) 8%,var(--surface));margin-bottom:16px}
+.banner>span{display:flex;gap:8px;align-items:center}
+/* alert board: surface plate (r28 p8) holding raised keys (r20 p12) with icon wells (r8) */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r28);box-shadow:var(--e1)}
+.key{display:grid;grid-template-rows:auto 1fr;gap:12px;min-height:120px;padding:12px;border-radius:var(--r20);background:var(--raised);border:1px solid var(--line);text-decoration:none;color:inherit;box-shadow:var(--e2);transition:transform .12s,box-shadow .12s}
+.key:hover{transform:translateY(-2px);box-shadow:var(--e3)}
+.key:active{transform:translateY(0);box-shadow:var(--e1)}
+.key .ico{width:48px;height:48px;border-radius:var(--r8);display:grid;place-items:center}
+.key .ico .lucide{width:24px;height:24px}
+.key b{font:600 17px/1.2 "Inter Tight",sans-serif}
+.board.one{grid-template-columns:minmax(0,1fr)}
+.board.one .key{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;min-height:96px;gap:16px}
+.bh{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0;padding:12px 8px 4px;font-size:14px;color:var(--mute)}
+.bh:first-child{padding-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:var(--r4);display:inline-block}
+.access{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:16px;border-radius:var(--r16);background:var(--surface);border:1px solid var(--line);box-shadow:var(--e1)}
+.access .lucide{color:var(--mute);margin-top:4px}
+/* alert page */
+.crumbs{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:12px}
+.crumbs a{color:var(--mute)}
+.ahead{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;margin-bottom:24px}
+.bigico{width:64px;height:64px;border-radius:var(--r16);display:grid;place-items:center;color:#fff;flex:none}
+.bigico .lucide{width:32px;height:32px}
+.bigico.s-adv{color:#1a1400}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{border:1px solid var(--line);border-radius:var(--r16);padding:20px;background:var(--surface);box-shadow:var(--e1)}
+.sec{display:grid;gap:12px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.sec:last-child{border:0;margin:0;padding:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.chans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:8px}
+.tog{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r12);background:var(--surface);cursor:pointer;text-align:left;min-height:56px}
+.tog.on{border-color:var(--ink);background:var(--tint);box-shadow:inset 0 0 0 1px var(--ink)}
+.tog small{display:block;color:var(--mute);font-size:13px}
+.tog .box{width:20px;height:20px;border-radius:var(--r4);border:2px solid var(--mute);display:grid;place-items:center;flex:none}
+.tog.on .box{background:var(--rail);border-color:var(--rail);color:#fff}
+.tog.on .box .lucide{width:16px;height:16px}
+/* segmented control: r12 p4 -> r8 */
+.seg{display:inline-flex;border:1px solid var(--line);background:var(--tint);border-radius:var(--r12);padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:var(--r8);min-height:36px;padding:0 16px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--rail);color:#fff;box-shadow:var(--e1)}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:36px;padding:0 12px;cursor:pointer;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.pick.on{background:var(--rail);color:#fff;border-color:var(--rail)}
+.pick em{font-style:normal;opacity:.65;margin-left:4px}
+.pick .lucide{width:16px;height:16px}
+.sugg{border:1px solid var(--line);border-radius:var(--r12);margin-top:8px;overflow:hidden;background:var(--raised);box-shadow:var(--e2)}
+.sugg button{display:flex;width:100%;justify-content:space-between;gap:12px;padding:12px;border:0;border-top:1px solid var(--line);background:transparent;cursor:pointer;text-align:left}
+.sugg button:hover{background:var(--tint)}
+.sugg button:first-child{border-top:0}
+.sendbar{position:sticky;bottom:0;padding:16px 0 4px;background:linear-gradient(transparent,var(--surface) 32%)}
+.sendbtn{width:100%;min-height:64px;font:700 20px "Inter Tight",sans-serif;border-radius:var(--r12);gap:12px;box-shadow:var(--e2)}
+.sendbtn .lucide{width:24px;height:24px}
+.steps h3{margin:20px 0 8px}
+.steps h3:first-of-type{margin-top:4px}
+.steps ol,.steps ul{margin:0;padding-left:24px;display:grid;gap:8px}
+.steps li::marker{color:var(--mute)}
+.lead{font-size:17px;padding:12px 16px;border-radius:var(--r12);background:var(--tint);margin-bottom:12px}
+.callout{display:flex;gap:8px;padding:12px 16px;border-radius:var(--r12);background:color-mix(in srgb,var(--red) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--red) 40%,var(--line));font-weight:500;margin-bottom:12px}
+.callout .lucide{color:var(--redink);margin-top:4px}
+/* tables */
+.tablecard{padding:4px 8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td select{min-height:36px;padding:4px 8px;font-size:15px}
+td input[type=checkbox]{width:20px;height:20px;min-height:0}
+.reach{display:inline-flex;gap:8px;color:var(--mute)}
+.reach .lucide{width:18px;height:18px}
+.reach .y{color:var(--ink)}
+.reach .n{opacity:.3}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tools input{max-width:320px}
+.tools select{max-width:240px}
+/* groups */
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.g{display:grid;gap:12px;align-content:start}
+.g .top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.mini{display:flex;flex-wrap:wrap;gap:4px}
+.mini .av{width:32px;height:32px;font-size:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.deps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
+.dep{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r12);background:var(--surface);box-shadow:var(--e1)}
+/* history */
+.h{border:1px solid var(--line);border-radius:var(--r16);margin-bottom:12px;background:var(--surface);box-shadow:var(--e1)}
+.h summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px;cursor:pointer;list-style:none}
+.h summary::-webkit-details-marker{display:none}
+.h .bigico{width:40px;height:40px;border-radius:var(--r8)}
+.h .bigico .lucide{width:20px;height:20px}
+.h .t{font-size:13px;color:var(--mute);white-space:nowrap;text-align:right}
+.h .body{padding:0 16px 16px;display:grid;gap:12px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.stats b{font-variant-numeric:tabular-nums}
+.pend{background:color-mix(in srgb,var(--urg) 14%,var(--surface));color:light-dark(#8a4600,#ffb066)}
+.msg{white-space:pre-wrap;font-size:14px;background:var(--tint);padding:12px;border-radius:var(--r8)}
+/* modal: raised layer */
+.scrim{position:fixed;inset:0;background:rgba(8,10,12,.6);display:grid;place-items:center;padding:16px;z-index:50}
+.modal{background:var(--raised);border:1px solid var(--line);border-radius:var(--r24);width:min(560px,100%);max-height:calc(100% - 16px);overflow:auto;padding:24px;display:grid;gap:16px;box-shadow:var(--e3)}
+.modal.wide{width:min(760px,100%)}
+.mrow{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 80px;gap:12px;align-items:center;font-size:14px}
+.track{display:block;height:8px;border-radius:999px;background:var(--tint);overflow:hidden}
+.fill{display:block;height:100%;width:0;background:var(--rail);border-radius:999px;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.bar b{font-variant-numeric:tabular-nums;text-align:right}
+.done{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:24px;align-items:start}
+/* phone: r40 p8 -> screen r32 p12 -> notes r20 */
+.phone{background:#0b0d0f;border-radius:40px;padding:8px;width:232px;justify-self:center;box-shadow:var(--e2)}
+.screen{border-radius:32px;background:linear-gradient(160deg,#3d4a55,#1b2228);min-height:400px;padding:12px;color:#fff;display:grid;align-content:start;gap:8px}
+.clock{text-align:center;font:600 44px/1 "Inter Tight",sans-serif;margin:16px 0 4px}
+.date{text-align:center;font-size:13px;opacity:.8;margin-bottom:12px}
+.note{background:rgba(255,255,255,.9);color:#111;border-radius:20px;padding:8px 12px;font-size:13px;line-height:1.4}
+.note .ap{display:flex;align-items:center;gap:4px;font-size:12px;color:#555;margin-bottom:4px}
+.note .ap svg{width:20px;height:12px}
+.note.sms{background:rgba(255,255,255,.76)}
+/* incoming */
+.incoming{position:fixed;inset:0;z-index:60;background:var(--crit);color:#fff;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));overflow:auto}
+.incoming.s-urg{background:#b85d00}.incoming.s-adv{background:#3b3200}.incoming.s-info{background:#234a73}
+.inbox{width:min(640px,100%);display:grid;gap:16px}
+.inbox h1{font-size:clamp(32px,6vw,56px);color:#fff}
+.inbox .btn{border-color:#fff;background:transparent;color:#fff;min-height:56px;font-size:17px;box-shadow:none}
+.inbox .btn.w{background:#fff;color:#111}
+.pulse{width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;animation:pl 1.4s infinite}
+.pulse .lucide{width:40px;height:40px}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(255,255,255,.5)}100%{box-shadow:0 0 0 24px rgba(255,255,255,0)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--rail);color:#fff;padding:12px 20px;border-radius:var(--r12);z-index:70;font-weight:500;box-shadow:var(--e3)}
+.chk{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;flex:none}
+.list{max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r12);padding:0 12px;background:var(--surface)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sw:last-child{border:0}
+.sw input{width:24px;height:24px;min-height:0;flex:none}
+.foot{margin-top:32px;font-size:13px;color:var(--mute)}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.done{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+.app{grid-template-columns:minmax(0,1fr)}
+.rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));z-index:40;gap:0;box-shadow:0 -4px 16px var(--shc)}
+.brand,.who{display:none}
+.nav{flex-direction:column;gap:4px;padding:4px;font-size:11px;min-height:52px;flex:1;justify-content:center;text-align:center}
+.nav.hide-m{display:none}
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.rail{padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+.sendbar{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.login{grid-template-columns:minmax(0,1fr)}
+.lpic{gap:16px}
+}
+@media(max-width:600px){
+.board{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:var(--r24)}
+.key{min-height:104px;padding:8px;gap:8px;border-radius:var(--r16)}
+.key .ico{width:40px;height:40px}
+.key b{font-size:15px}
+.board.one .key{grid-template-columns:auto minmax(0,1fr);padding:12px;border-radius:var(--r16)}
+.board.one .key>span:last-child{grid-column:2}
+.card{padding:16px}
+.modal{padding:20px;border-radius:var(--r20)}
+table{font-size:13px}
+.tablecard{padding:4px 12px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack tr:last-child{border:0}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}
+.h summary{grid-template-columns:auto minmax(0,1fr)}
+.h .t{grid-column:2;text-align:left}
+.bar{grid-template-columns:88px minmax(0,1fr) 64px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:24px">Loading Trumpet…</p></div>
+<div id="layer"></div>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+{
+const HORN=`<svg class="horn" viewBox="0 0 220 110" aria-hidden="true"><path d="M58 62 C30 62 30 92 58 92 L128 92 C152 92 152 62 128 62" fill="none" stroke="currentColor" stroke-width="7"/><rect x="6" y="50" width="12" height="12" rx="3" fill="currentColor"/><rect x="16" y="53" width="120" height="7" rx="3" fill="currentColor"/><g fill="currentColor"><rect x="62" y="28" width="11" height="30" rx="2"/><rect x="80" y="28" width="11" height="30" rx="2"/><rect x="98" y="28" width="11" height="30" rx="2"/><rect x="59" y="20" width="17" height="8" rx="3"/><rect x="77" y="20" width="17" height="8" rx="3"/><rect x="95" y="20" width="17" height="8" rx="3"/></g><path d="M134 50 C165 48 190 30 214 8 L214 104 C190 82 165 64 134 63 Z" fill="#e8251a"/><path d="M214 8 C206 28 206 84 214 104" fill="none" stroke="#ff7a70" stroke-width="3"/></svg>`;
+const SEV={crit:'Critical',urg:'Urgent',adv:'Advisory',info:'Information'};
+const SEVNOTE={crit:'Immediate danger to life',urg:'Act now to stay safe',adv:'Stay aware, take precautions',info:'Coordination for response teams'};
+/* likelihood on a residential seminary campus, most likely first */
+const LIKELY=['fire','violent','trauma','hazmat','bomb','hostage','terrorism','weather','medical','utility','criminal','timely','general','wildlife','trauma','pandemic','crisis'];
+const CH=[['sms','Text message','message-square-text'],['push','Push notification','smartphone'],['email','Email','mail'],['desktop','Desktop pop-up','monitor'],['voice','Voice call','phone-call']];
+const DEFCH={crit:['sms','push','email','desktop','voice'],urg:['sms','push','email','desktop'],adv:['push','email','desktop'],info:['email','push']};
+
+/* Alert templates, written from the CTSFW Emergency Response Manual (April 2017) */
+const TPL=[
+{id:'general',name:'General Alert',sev:'adv',icon:'megaphone',det:'An emergency is in progress.',
+sms:'TRUMPET ALERT: {details} Location: {location}. Follow instructions from Public Safety, ext. 2110.',pushTitle:'Campus alert',pushBody:'{details} Location: {location}.',subject:'Campus alert: {location}'},
+{id:'bomb',name:'Bomb Threat',sev:'crit',icon:'bomb',det:'A bomb threat has been received.',
+sms:'TRUMPET CRITICAL: {details} Location: {location}. Do NOT use cell phones or radios near the area. Do not touch suspicious packages. Await Public Safety instructions.',pushTitle:'Bomb threat: {location}',pushBody:'Do not use cell phones or radios near the area. Do not touch suspicious packages. Await instructions.',subject:'CRITICAL: Bomb threat, {location}'},
+{id:'criminal',name:'Criminal Activity',sev:'urg',icon:'siren',det:'Criminal activity has been reported.',
+sms:'TRUMPET URGENT: {details} Location: {location}. Avoid the area. Report anything suspicious to Public Safety, 260.452.2110. Do not confront anyone.',pushTitle:'Criminal activity: {location}',pushBody:'{details} Avoid the area and report anything suspicious to Public Safety.',subject:'Urgent: criminal activity reported, {location}'},
+{id:'fire',name:'Fire',sev:'crit',icon:'flame',det:'A fire has been reported.',
+sms:'TRUMPET CRITICAL: {details} Location: {location}. Evacuate now by the nearest exit. Do NOT use elevators. Move well away from the building.',pushTitle:'Fire: evacuate {location}',pushBody:'Leave by the nearest exit. Do not use elevators. Go to your evacuation area.',subject:'CRITICAL: Fire, evacuate {location}'},
+{id:'hazmat',name:'Hazardous Materials',sev:'crit',icon:'biohazard',det:'A hazardous material incident has been reported.',
+sms:'TRUMPET CRITICAL: {details} Location: {location}. Stay away from the area. If you are inside, close doors and windows and wait for instructions.',pushTitle:'Hazardous materials: {location}',pushBody:'Stay clear of the area. Close doors and windows and wait for instructions.',subject:'CRITICAL: Hazardous materials, {location}'},
+{id:'hostage',name:'Hostage Situation',sev:'crit',icon:'user-round-x',det:'Police are responding to a hostage situation.',
+sms:'TRUMPET CRITICAL: {details} Location: {location}. Stay away from the area and keep others away. Follow police instructions.',pushTitle:'Police situation: {location}',pushBody:'Stay away from the area. Follow police and Public Safety instructions.',subject:'CRITICAL: Police situation, {location}'},
+{id:'medical',name:'Medical Emergency',sev:'urg',icon:'heart-pulse',det:'A medical emergency is in progress.',
+sms:'TRUMPET URGENT: {details} Location: {location}. Keep the area clear for responders. Trained responders needed? Call Public Safety, ext. 2110.',pushTitle:'Medical emergency: {location}',pushBody:'Keep the area clear for emergency responders.',subject:'Urgent: medical emergency, {location}'},
+{id:'pandemic',name:'Pandemic Flu',sev:'adv',icon:'thermometer',det:'Health officials have reported pandemic transmission.',
+sms:'TRUMPET ADVISORY: {details} The Seminary may close within 5 to 6 hours. Activate your personal evacuation plan. Watch email for instructions.',pushTitle:'Pandemic advisory',pushBody:'{details} Be ready to leave campus. Check email for instructions.',subject:'Pandemic advisory: prepare to leave campus'},
+{id:'trauma',name:'Psychological & Emotional Trauma',sev:'crit',icon:'heart-handshake',det:'Our community has experienced a loss.',
+sms:'TRUMPET: {details} Support is available. Contact the Dean of Students office, ext. 2152. In crisis? Call or text 988.',pushTitle:'Support is available',pushBody:'{details} Contact the Dean of Students office, ext. 2152.',subject:'Support for our community'},
+{id:'terrorism',name:'Terrorism',sev:'crit',icon:'shield-alert',det:'Officials have reported a terrorism threat.',
+sms:'TRUMPET CRITICAL: {details} Location: {location}. Follow law enforcement instructions. Classes and access may be restricted. Carry your ID.',pushTitle:'Security threat',pushBody:'{details} Follow law enforcement instructions. Carry your ID.',subject:'CRITICAL: Security threat, {location}'},
+{id:'utility',name:'Utility Emergency',sev:'urg',icon:'zap',det:'A utility failure is affecting campus.',
+sms:'TRUMPET URGENT: {details} Location: {location}. Smell gas? Leave the building, don\'t use switches or phones inside, and call 911.',pushTitle:'Utility emergency: {location}',pushBody:'{details} Follow Public Safety instructions.',subject:'Urgent: utility emergency, {location}'},
+{id:'wildlife',name:'Wildlife Safety Precautions',sev:'adv',icon:'paw-print',det:'A wild animal has been seen on campus.',
+sms:'TRUMPET ADVISORY: {details} Location: {location}. Keep your distance, do not feed or approach it. Report sightings to Public Safety, 260.452.2110.',pushTitle:'Wildlife sighting: {location}',pushBody:'Keep your distance. Report it to Public Safety.',subject:'Advisory: wildlife on campus, {location}'},
+{id:'violent',name:'Violent Situations',sev:'crit',icon:'octagon-alert',det:'A violent situation has been reported.',
+sms:'TRUMPET CRITICAL: {details} Location: {location}. Move to a safe place and stay away. Call 911 if you are in danger.',pushTitle:'Violent situation: {location}',pushBody:'Move to a safe place and avoid the area. Call 911 if you are in danger.',subject:'CRITICAL: Violent situation, {location}'},
+{id:'weather',name:'Weather Related (Natural Disaster)',sev:'urg',icon:'cloud-lightning',det:'A tornado warning has been issued for our area.',
+sms:'TRUMPET URGENT: {details} Go to your building\'s shelter area now: lower level, away from glass and long hallways.',pushTitle:'Severe weather',pushBody:'{details} Go to your shelter area now.',subject:'Urgent: severe weather'},
+{id:'crisis',name:'Crisis Communication Plan',sev:'info',icon:'radio-tower',det:'The Crisis Communication Team is being activated.',
+sms:'TRUMPET: {details} Team members report to {location}. Do not speak with the media.',pushTitle:'Crisis Communication Team activated',pushBody:'Report to {location}.',subject:'Crisis Communication Team: report to {location}'},
+{id:'timely',name:'Timely Warning',sev:'urg',icon:'bell-ring',det:'A crime has been reported that may pose an ongoing threat.',
+sms:'TRUMPET TIMELY WARNING: {details} Location: {location}. Stay alert, travel in pairs after dark, and report information to Public Safety, 260.452.2110.',pushTitle:'Timely warning',pushBody:'{details} Location: {location}.',subject:'Timely warning: {location}'}
+];
+/* What recipients are told: why they got the alert, what is being done, what to do. Written from the CTSFW Emergency Response Manual. */
+const DONE='What is being done',DO='What you should do';
+const COPY={
+general:{lead:'Public Safety or Seminary leadership is letting you know about an emergency on or near campus. The details at the top tell you what is happening and where.',
+steps:[[DONE,['Public Safety is responding and is in charge until the Emergency Response Team takes over.','Police, fire or medical services have been called if they are needed.','You will get updates through Trumpet as things change.']],
+[DO,['If you or anyone else is in danger, call 911 first (9-911 from a campus phone), then Public Safety at 260.452.2110 (ext. 2110).','If you are told to evacuate, leave by the nearest safe exit and do not use elevators. Stay out until Public Safety or the Emergency Response Team says it is safe to go back in.','If you are told to shelter in place, stay inside. Lock doors, close windows and vents, and move to an inside room with few windows.','Faculty: account for your students and report anyone missing.','Watch for more Trumpet alerts, email and voicemail.']]]},
+bomb:{lead:'Someone has threatened that there may be a bomb on campus. Every threat is taken seriously, even though most turn out to be false.',
+warn:'Do not use cell phones or two-way radios near the area. Their signals could set off a device.',
+steps:[[DONE,['Fort Wayne Police have been called and will judge how serious the threat is.','Public Safety and Seminary leaders are working together on the response.','Police will decide whether buildings need to be evacuated. You will be told if they do.']],
+[DO,['Stay away from the area named in this alert.','Do not touch, move or open any suspicious package, and keep others away from it.','Do not pull the fire alarm.','Do not evacuate unless police or Public Safety tell you to.','From a safe distance, report anything unusual to Public Safety at 260.452.2110.']],
+['Signs of a suspicious package',['No return address, or a delivery nobody expected','Too much postage, or foreign postage','Stains, a strange smell or strange sounds','Messy handwriting, misspelled words or wrong titles','Notes such as "personal" or "do not open"']]]},
+criminal:{lead:'A crime has been reported on or near campus. Public Safety is telling you so you can stay safe and help if you saw something.',
+steps:[[DONE,['A Public Safety officer has been sent to the scene.','Police and other agencies are being contacted as needed.','Seminary leaders have been informed, and Public Safety will follow up on what happened.']],
+[DO,['Avoid the area named in this alert.','Do not confront anyone or take risks to stop a crime.','If you saw something, note what people looked like, which way they went and any vehicle, and tell Public Safety at 260.452.2110.','If someone is in immediate danger, call 911.']]]},
+fire:{lead:'A fire has been reported. Getting out quickly and calmly is the safest thing you can do.',
+warn:'Do not use elevators. Walk to the nearest exit or stairway.',
+steps:[[DONE,['The fire department has been called.','Public Safety will meet firefighters at the flag pole and lead them to the fire.','Seminary leadership has been told.']],
+[DO,['Leave the building now by the nearest exit or stairway. Walk, don\'t run.','If there is smoke, stay low and keep moving. Close doors behind you.','Once outside, move well away from the building, watch for falling debris, and go to your evacuation area.','Faculty and staff: account for your students and coworkers. Tell Public Safety about anyone missing.','If you meet firefighters on the stairs, keep to the right in single file.','Never go upstairs unless firefighters tell you to.','Do not go back inside until Public Safety or the fire department says it is safe.']]]},
+hazmat:{lead:'A dangerous substance, such as a chemical spill or a suspicious powder, has been found on or near campus. Staying away keeps you from being exposed.',
+steps:[[DONE,['Public Safety has been notified and is blocking off the area.','The Fort Wayne Police and Fire Departments have been called to investigate and clean up safely.','Medical help is being arranged for anyone who may have been exposed.','The Emergency Response Team is coordinating the response.']],
+[DO,['Stay away from the area named in this alert.','If you are told to stay in your building, close doors and windows and turn off fans.','If you were near the substance, do not touch your face. Wash your hands, arms and face with soap and water, and tell Public Safety.','If you find a spill or a strange powder yourself, cover your nose and mouth, move away, and call Public Safety at 260.452.2110.','Wait for more instructions.']]]},
+hostage:{lead:'Police are responding to a situation where someone is being held against their will. Keeping clear lets officers work safely.',
+steps:[[DONE,['Police have been called and specially trained help is on the way.','Public Safety has closed off the area and is keeping onlookers away.','The Emergency Response Team is working with police.']],
+[DO,['Stay away from the area and keep others away.','Follow every instruction from police and Public Safety.','Do not speak with the media. The Seminary will share official information.','If you are being held, stay calm and follow directions. Don\'t speak unless spoken to, and don\'t volunteer information.','Be patient; time is on your side. Notice details that could help police later.']]]},
+medical:{lead:'Someone on campus needs emergency medical care. You are being told so responders can get through and trained people nearby can help.',
+steps:[[DONE,['911 has been called and paramedics are on the way.','A Public Safety officer is going to the scene.','Seminary leadership has been told, and so has the dean of Students if a student is involved.']],
+[DO,['Keep the area clear so responders can reach the person.','If someone has fallen or hurt their head, neck or back, do not move them. Keep them warm and calm, and talk to them gently.','If you are trained in first aid or CPR, you may help.','AEDs (heart defibrillators) are on the lower level of Kramer Chapel and outside the office in Wambsganss Gym.','Do not touch blood or other body fluids unless you are trained and protected.']]]},
+pandemic:{lead:'Health officials have reported that a serious flu is spreading. Because we live, eat and study close together, the Seminary may close quickly to protect everyone.',
+steps:[[DONE,['Seminary leaders are following guidance from the CDC and the Indiana Department of Health.','If the illness spreads here, the Seminary plans to close within five to six hours, ideally before anyone on campus gets sick.','A closure could last one or even two quarters. Updates will come through Trumpet and email.']],
+[DO,['Get your personal plan ready now: where you will go (home, or a relative\'s or friend\'s home) and how you will get there.','Make sure your family and anyone you are counting on know their part in your plan.','Be ready to leave campus on short notice.','Use the Pandemic Flu Planning Checklist (Appendix C) to prepare.']]]},
+trauma:{lead:'Our community has been hit by a loss or a crisis, such as a death, a suicide attempt or a missing student. You are being told so you can get support and help where it is needed.',
+steps:[[DONE,['Emergency services and Public Safety have responded.','The Emergency Response Team has met, and support services are being set up.','The dean of Students, or the vice president COO for an employee, is in contact with the family.','Updates and any memorial plans will be shared with the community.']],
+[DO,['Take care of yourself and check on others. It is normal to be affected.','Reach out for support through the Dean of Students office at ext. 2152.','If you or someone you know is in crisis, call or text 988 any time.','If someone is in immediate danger, call 911, then Public Safety at 260.452.2110.','If you know anything about a missing student, tell the dean of Students or Public Safety.','Please respect the privacy of those involved, and do not speak with the media.']]]},
+terrorism:{lead:'Authorities have identified a possible terrorism threat that could affect our area. Classes and access to campus may change on short notice.',
+steps:[[DONE,['The Emergency Response Team has been activated.','The Seminary is working with city, state and federal authorities and following Homeland Security guidelines.','Law enforcement is directing the response.']],
+[DO,['Follow instructions from law enforcement and Public Safety.','Expect that classes may be cancelled, services suspended and some buildings closed.','Carry your Seminary ID. You may need to show it to get in.','Report anything suspicious to Public Safety at 260.452.2110, or call 911 if lives are at risk.','Watch for updates through Trumpet and email.']]]},
+utility:{lead:'A utility problem, such as a gas leak, power outage or water leak, is affecting part of campus and may disrupt classes or services.',
+warn:'If you smell gas (like rotten eggs), leave right away. Do not use light switches, phones or the fire alarm inside.',
+steps:[[DONE,['Public Safety and Maintenance are responding.','The fire department has been called if there is a gas leak.','You will be told how long the outage is expected to last.']],
+[DO,['Gas leak: once outside, move away from the building. Do not smoke or use your phone nearby.','Power outage: turn off any equipment you were using, and carefully leave dark areas, helping anyone with a disability.','Water leak: stay away from the area and report it to Maintenance.','Call the Public Safety desk at 260.452.2110 for updates.','When you return, report any damaged equipment to your supervisor.']]]},
+wildlife:{lead:'A wild animal has been seen on or near campus. Deer, foxes, raccoons, possums, coyotes and snakes live nearby, and most are harmless if left alone.',
+steps:[[DONE,['Public Safety and the grounds staff have been told and are watching the area.']],
+[DO,['Keep your distance. Do not feed, catch or pet the animal.','Never go near animals with babies. Watch your step on the trails and by the river.','If you meet a coyote, don\'t run. Face it, make yourself look big, and back away slowly.','If an animal bites, scratches or licks you, wash the spot with soap and water and get medical care right away. Rabies is a risk.','Report any dangerous animal to Public Safety at 260.452.2110.']]]},
+violent:{lead:'Someone on or near campus has been hurt or threatened, or there is a risk of violence. Staying away from the area keeps you safe.',
+warn:'If you see someone with a gun or other weapon, call 911 right away, then Public Safety. Do not put yourself in danger.',
+steps:[[DONE,['Public Safety is securing the scene until police arrive.','Police have been called if the danger is ongoing.','The dean of Students or the vice president COO has been told, and an incident report is being completed.']],
+[DO,['Move yourself and others to a safe place, away from the area named in this alert.','Do not get involved or try to handle the situation yourself.','From a safe place, call Public Safety at 260.452.2110. Call 911 if the violence is getting worse.','If you have been harmed, Public Safety, your RA and the dean of Students can help. The YWCA 24-hour crisis line is 260.447.7233.']]]},
+weather:{lead:'Severe weather, such as a tornado, storm, flood or heavy snow, is affecting campus or heading our way.',
+steps:[[DONE,['Public Safety is following weather radio alerts and will tell you when it is safe.','If classes are cancelled, the president or his designee will announce it through Trumpet and local radio and TV.']],
+[DO,['Tornado warning: go to your building\'s shelter area now (listed below). Stay away from windows and long hallways.','If you can, cover your head and body with something soft, like pillows or a mattress.','Flooding: tell Public Safety at 260.452.2110 and move to higher ground.','Earthquake: indoors, take cover under a desk or table away from windows. Outdoors, move away from buildings, trees and power lines.','Snow or travel restrictions: use your judgment about travel, and contact your instructors about classes you miss.']],
+['Tornado shelter areas',['Wyneken, Loehe, Faculty Hall or the Vicarage/Placement Office: the study area in the Tunnel, with overflow in the hallway near Dean of Students Storage.','Sihler Auditorium: down the backstage spiral staircase to the hallway near Dean of Students Storage.','Student Commons, dining hall or Food Co-op: the back of the Food Co-op, with overflow in the Tunnel.','Library, Luther Hall or Maintenance: the back hallway of the Maintenance area.','Wambsganss Gym: the lower-level locker rooms.','Dorms: stay in your building and go to the lower level, chapel or storage room.']]]},
+crisis:{lead:'The Crisis Communication Team is being called together to manage information about an emergency. You are getting this because you are on the team.',
+steps:[[DONE,['The vice president COO, who chairs the team, is gathering members.','The team will confirm the facts and prepare a fact sheet before anything is shared.','Employees, students and the public will be told as quickly as accurate information allows.']],
+[DO,['Go to the meeting place named in this alert, usually the Jerome Hall (Dorm A) conference room.','IT director and Seminary Relations director: bring the Crisis Kit (laptop and printer, camera, media and key-official contact lists, employee directory, pads, pens and letterhead).','Do not speak with the media. Only the president or his designee speaks for the Seminary.','Avoid guessing about costs, damage or how long repairs will take.']],
+['Local media contacts',['WANE TV 260.481.1500; WFFT TV 260.471.5555; WPTA TV & WISE TV 260.483.8111','WOWO Radio 260.447.6397; WLAB Radio 260.483.8236; WBCL Radio 260.745.0578','WAJI Radio 260.467.9500; WMEE Radio 260.447.8633; WLDE Radio 260.426.5343; WQHK Radio 260.447.5105']]]},
+timely:{lead:'A serious crime has been reported on or near campus, and the person responsible may still be a risk. You are being warned so you can protect yourself.',
+steps:[[DONE,['Public Safety and the vice president COO are investigating with the police.','More details will be shared as soon as the facts are confirmed.','Public Safety may ask for information that could help identify the person responsible.']],
+[DO,['Read the details for where and when it happened and any description of a suspect.','Stay alert, especially at night. Walk with others, park in well-lit areas, and lock your doors and car.','Report anything suspicious, or any information about the crime, to Public Safety at 260.452.2110.','If you are in danger, call 911.']]]}
+};
+TPL.forEach(t=>{const c=COPY[t.id];t.lead=c.lead;t.warn=c.warn||'';t.steps=c.steps});
+TPL.forEach(t=>{t.channels=Object.fromEntries(CH.map(c=>[c[0],DEFCH[t.sev].includes(c[0])]));t.aud=t.id==='trauma'?{all:false,depts:[],groups:['g-ert'],users:[]}:t.id==='crisis'?{all:false,depts:[],groups:['g-cct'],users:[]}:{all:true,depts:[],groups:[],users:[]}});
+const BASE=JSON.stringify(TPL);
+
+/* sample people */
+const DEPTS=['Public Safety','Information Technology','Faculty','Administration & Staff','Facilities & Grounds','Student Services','Residential Students','Commuter Students'];
+function seedPeople(){
+ let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
+ const F=['Aaron','Abigail','Benjamin','Clara','Daniel','Elena','Ethan','Grace','Hannah','Isaac','Jacob','Joanna','Jonah','Leah','Levi','Lydia','Matthew','Miriam','Nathan','Naomi','Paul','Phoebe','Peter','Rachel','Samuel','Sarah','Simon','Tabitha','Timothy','Esther','Andrew','Martha','Philip','Anna','Silas','Ruth'];
+ const L=['Albrecht','Becker','Brandt','Carlson','Dietrich','Engel','Fischer','Gerber','Hahn','Hoffmann','Jansen','Keller','Koch','Krause','Lange','Meyer','Nielsen','Olson','Peters','Richter','Schmidt','Schulz','Vogel','Wagner','Weber','Werner','Wolf','Ziegler','Baumann','Hartmann'];
+ const P=[
+  {id:'u1',name:'Dana Whitfield',role:'ps',dept:'Public Safety',title:'Public Safety officer',phone:'260-555-0142',push:true,desktop:true},
+  {id:'u2',name:'Marcus Lee',role:'it',dept:'Information Technology',title:'Systems administrator',phone:'260-555-0178',push:true,desktop:true},
+  {id:'u3',name:'Ruth Anders',role:'faculty',dept:'Faculty',title:'Professor',phone:'260-555-0119',push:true,desktop:true},
+  {id:'u4',name:'Caleb Ortiz',role:'student',dept:'Residential Students',title:'Residential student',phone:'',push:true,desktop:false}];
+ const plan=[['ps','Public Safety',6],['it','Information Technology',5],['faculty','Faculty',22],['staff','Administration & Staff',20],['staff','Facilities & Grounds',8],['staff','Student Services',6],['student','Residential Students',58],['student','Commuter Students',36]];
+ let n=5;const used=new Set(P.map(p=>p.name));
+ for(const [role,dept,k] of plan)for(let i=0;i<k;i++){let nm;do{nm=F[Math.floor(r()*F.length)]+' '+L[Math.floor(r()*L.length)]}while(used.has(nm));used.add(nm);
+  const st=role==='student';P.push({id:'u'+n++,name:nm,role,dept,title:st?(dept==='Residential Students'?'Residential student':'Commuter student'):role==='faculty'?'Faculty':role==='ps'?'Public Safety officer':role==='it'?'IT staff':'Staff',phone:r()<.9?'260-555-'+String(1000+Math.floor(r()*8999)).slice(-4):'',push:r()<(st?.82:.7),desktop:!st&&r()<.9})}
+ P.forEach(p=>{p.email=p.name.toLowerCase().replace(/[^a-z ]/g,'').replace(' ','.')+'@ctsfw.edu';p.voice=!!p.phone;p.prefs={sms:true,push:true,email:true,desktop:true,voice:true}});
+ return P;
+}
+function seedGroups(P){
+ const pick=(f,k)=>P.filter(f).slice(0,k).map(p=>p.id);
+ return [
+  {id:'g-ert',name:'Emergency Response Team',desc:'Senior staff appointed by the president to lead the response.',members:['u1','u2'].concat(pick(p=>p.dept==='Administration & Staff',4))},
+  {id:'g-cct',name:'Crisis Communication Team',desc:'Directs information to employees, students and the public.',members:['u2'].concat(pick(p=>p.dept==='Administration & Staff',3),pick(p=>p.dept==='Facilities & Grounds',1))},
+  {id:'g-ra',name:'Resident Assistants',desc:'Live-in RAs who help evacuate the residence halls.',members:pick(p=>p.dept==='Residential Students'&&p.phone,8)},
+  {id:'g-jerome',name:'Jerome Hall (Dorm A) residents',desc:'Building group for floor-specific alerts.',members:pick(p=>p.dept==='Residential Students',14)}];
+}
+function seedHistory(){
+ const now=Date.now(),d=864e5;
+ return [
+  {id:'h3',t:now-2*d-3*36e5,tpl:'weather',title:'Weather Related (Natural Disaster)',by:'Dana Whitfield',aud:'Everyone',loc:'All campus',det:'Classes are cancelled today due to snow. Offices open at 10 a.m.',counts:{sms:141,push:126,email:162,desktop:66},total:162,status:'sent',acks:{safe:118,help:0}},
+  {id:'h2',t:now-8*d-5*36e5,tpl:'utility',title:'Utility Emergency',by:'Marcus Lee',aud:'Facilities & Grounds, Administration & Staff, Faculty',loc:'Library and Luther Hall',det:'Power is out in the Library and Luther Hall. Crews expect power back by 3 p.m.',counts:{sms:46,push:35,email:51,desktop:45},total:51,status:'sent',acks:{safe:37,help:1}},
+  {id:'h1',t:now-23*d-9*36e5,tpl:'timely',title:'Timely Warning',by:'Dana Whitfield',aud:'Everyone',loc:'North parking lot',det:'A vehicle break-in was reported overnight in the north parking lot.',counts:{sms:144,push:128,email:162,desktop:66},total:162,status:'sent',acks:{safe:0,help:0}}];
+}
+
+/* state */
+const KEY='trumpet-demo-v2';
+let S;
+function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:seedHistory(),settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260.452.2110',approval:false},me:null}}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.people)S=fresh();
+if(!S.mig1){const t=S.tpls.find(x=>x.id==='trauma');if(t&&t.sev==='adv'){t.sev='crit';CH.forEach(([k])=>t.channels[k]=true)}S.mig1=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.mig2){const B=JSON.parse(BASE);S.tpls.forEach(t=>{const b=B.find(x=>x.id===t.id);if(b){t.lead=b.lead;t.warn=b.warn;t.steps=b.steps}});S.mig2=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=n=>`<i data-lucide="${n}"></i>`;
+const me=()=>S.people.find(p=>p.id===S.me);
+const isAdmin=()=>{const m=me();return m&&(m.role==='ps'||m.role==='it')};
+const canAll=()=>{const m=me();return !!m&&(m.role==='ps'||m.role==='it'||!!m.sender)};
+const access=p=>p.role==='ps'||p.role==='it'?'can send every alert, edit alerts and manage people':p.sender?'appointed sender: can send every alert':'can send General Alerts';
+const tpl=id=>S.tpls.find(t=>t.id===id);
+const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
+const fmt=t=>{const d=new Date(t);return d.toLocaleDateString([], {month:'short',day:'numeric'})+', '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
+const fill=(s,c)=>String(s).replaceAll('{location}',c.loc.trim()||'campus').replaceAll('{details}',c.det.trim()).replace(/\s{2,}/g,' ').trim();
+function resolve(a){if(a.all)return S.people.slice();const ids=new Set(a.users);S.people.forEach(p=>{if(a.depts.includes(p.dept))ids.add(p.id)});S.groups.forEach(g=>{if(a.groups.includes(g.id))g.members.forEach(i=>ids.add(i))});return S.people.filter(p=>ids.has(p.id))}
+function reach(p,ch){if(ch==='sms'||ch==='voice')return !!p.phone&&p.prefs[ch]!==false;if(ch==='email')return !!p.email;if(ch==='push')return p.push;if(ch==='desktop')return p.desktop}
+function counts(list,chs){const o={};CH.forEach(([k])=>{if(chs[k])o[k]=list.filter(p=>reach(p,k)).length});return o}
+function audLabel(a){if(a.all)return 'Everyone';const parts=[...a.depts,...a.groups.map(g=>S.groups.find(x=>x.id===g)?.name).filter(Boolean),...a.users.map(u=>S.people.find(p=>p.id===u)?.name).filter(Boolean)];return parts.join(', ')||'No one'}
+
+let route='send',comp=null,preAud=null,ui={q:'',dept:'',role:'',addq:''};
+const icons=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function go(h){if(location.hash==='#'+h)render();else location.hash=h}
+
+/* sign in */
+const standalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const ios=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installTip(){return ios()&&!standalone()?`<p class="install">${ic('share')}<span>Install Trumpet: tap the Share button in Safari, then <b>Add to Home Screen</b>.</span></p>`:''}
+function vLogin(){
+ const demo=['u1','u2','u3','u4'].map(id=>S.people.find(p=>p.id===id)).filter(Boolean);
+ return `<div class="login"><section class="lpic"><div style="color:#fff">${HORN}</div><div><h1>Trumpet</h1><p style="margin-top:12px;font-size:18px">Emergency alerts for ${esc(S.settings.campus)}. Text, push, email, desktop pop-up and voice call, sent from one screen.</p></div></section>
+ <section class="lform"><div class="lcard"><div><h2>Sign in</h2><p class="muted" style="margin-top:8px">Use your campus account.</p></div>
+ <form id="loginf" style="display:grid;gap:12px"><label class="f">Campus email<input id="lemail" type="email" autocomplete="username" placeholder="name@ctsfw.edu" required></label><label class="f">Password<input id="lpass" type="password" autocomplete="current-password" required></label><p id="lerr" class="small" style="color:var(--redink);display:none">No account found for that email.</p><button class="btn dark" type="submit">Sign in</button></form>
+ ${installTip()}<div class="demo"><p class="small muted">Prototype: tap a sample account to sign in as that role.</p>${demo.map(p=>`<button data-act="as" data-id="${p.id}"><span class="av">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.title)}${' · '+access(p)}</span></span></button>`).join('')}</div></div></section></div>`;
+}
+
+/* shell */
+function vShell(inner){
+ const m=me(),a=isAdmin();
+ const items=[['send','Send','send'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user'],a&&['settings','Settings','settings']].filter(Boolean);
+ const cur=route.startsWith('alert-')||route.startsWith('edit-')?'send':route;
+ return `<div class="app"><nav class="rail"><div class="brand">${HORN.replace('<svg','<svg style="color:#fff"')}Trumpet</div>${items.map(([h,l,i])=>`<a class="nav ${cur===h?'on':''} ${h==='settings'?'hide-m':''}" href="#${h}">${ic(i)}<span>${l}</span></a>`).join('')}<div class="who"><span class="av">${esc(ini(m.name))}</span><span>${esc(m.name)}<small>${esc(m.dept)}</small></span></div></nav><main>${inner}</main></div>`;
+}
+
+/* send board */
+function vSend(){
+ const m=me(),last=S.history.filter(h=>h.status==='sent').sort((a,b)=>b.t-a.t)[0],pend=S.history.filter(h=>h.status==='pending').length;
+ const miss=!m.phone?`<div class="banner"><span>${ic('triangle-alert')} Add your mobile number so you can receive text and voice alerts.</span><a class="btn sm" href="#profile">Update profile</a></div>`:'';
+ const pb=pend&&isAdmin()?`<div class="banner"><span>${pend} alert${pend>1?'s':''} from students or faculty waiting for Public Safety approval.</span><a class="btn sm" href="#history">Review</a></div>`:'';
+ return `${miss}${pb}<div class="head"><div><h1>Send an alert</h1><p class="muted">${esc(S.settings.campus)} · ${S.people.length} people enrolled</p></div><div class="status"><span class="dot"></span>${last?`Last alert: ${esc(last.title)}, ${esc(fmt(last.t))}`:'No alerts sent yet'}</div></div>
+ ${(()=>{const all=canAll(),key=t=>`<a class="key" href="#alert-${t.id}"><span class="ico s-${t.sev}">${ic(t.icon)}</span><b>${esc(t.name)}${all?'':`<br><span class="small muted" style="font:400 14px Inter,sans-serif">Tell everyone, a group, or one person about an emergency.</span>`}</b>${all?'':`<span><span class="chip s-${t.sev}">${SEV[t.sev]}</span></span>`}</a>`;
+ if(!all)return `<div class="board one">${S.tpls.filter(t=>t.id==='general').map(key).join('')}</div><div class="access">${ic('lock')}<p class="small">Other alert types are sent by Public Safety, IT and people they appoint. If anyone is in danger, call 911 first, then Public Safety at ${esc(S.settings.psPhone)}.</p></div>`;
+ const rank=t=>{const i=LIKELY.indexOf(t.id);return i<0?99:i};
+ return `<div class="board">${['crit','urg','adv','info'].map(sv=>{const g=S.tpls.filter(t=>t.sev===sv).sort((a,b)=>rank(a)-rank(b));return g.length?`<p class="bh"><span class="chip s-${sv}">${SEV[sv]}</span><span>${SEVNOTE[sv]}</span></p>${g.map(key).join('')}`:''}).join('')}</div><p class="foot" style="margin-top:12px">Ordered by severity, then by how likely each event is on campus, most likely first.</p>`})()}
+ <p class="foot">Prototype with sample people and data. Alert information is from the CTSFW Emergency Response Manual (April 2017).</p>`;
+}
+
+/* alert page */
+function newComp(t){return {id:t.id,loc:'',det:t.det,sms:t.sms,pushTitle:t.pushTitle,pushBody:t.pushBody,subject:t.subject,ch:{...t.channels},aud:preAud||JSON.parse(JSON.stringify(t.aud))}}
+function stepsHtml(t){return `${t.lead?`<div class="steps"><h3>Why you got this alert</h3></div><p class="lead">${esc(t.lead)}</p>`:''}${t.warn?`<p class="callout">${ic('triangle-alert')}<span>${esc(t.warn)}</span></p>`:''}<div class="steps">${t.steps.map(([h,items])=>`<h3>${esc(h)}</h3><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>`}
+function vAlert(id){
+ const t=tpl(id);if(!t)return vSend();
+ if(id!=='general'&&!canAll()){setTimeout(()=>location.replace('#alert-general'));return ''}
+ if(!comp||comp.id!==id){comp=newComp(t);preAud=null}
+ const c=comp,list=resolve(c.aud),cn=counts(list,c.ch),nch=Object.values(c.ch).filter(Boolean).length;
+ const stu=!canAll()&&S.settings.approval;
+ const q=ui.addq.trim().toLowerCase(),sugg=q?S.people.filter(p=>p.name.toLowerCase().includes(q)&&!c.aud.users.includes(p.id)).slice(0,5):[];
+ return `<div class="crumbs"><a href="#send">Send</a><span class="muted">/</span><span>${esc(t.name)}</span></div>
+ <div class="ahead"><span class="bigico s-${t.sev}">${ic(t.icon)}</span><div style="flex:1"><h1>${esc(t.name)}</h1><p style="margin-top:8px"><span class="chip s-${t.sev}">${SEV[t.sev]}</span></p></div>${isAdmin()?`<a class="btn" href="#edit-${t.id}">${ic('pencil')}Edit template</a>`:''}</div>
+ <div class="cols"><section class="card"><div class="sec"><h2>Where and what</h2><div class="row"><label class="f">Location<input id="c-loc" data-c="loc" value="${esc(c.loc)}" placeholder="e.g. Loehe Hall, 2nd floor"></label></div><label class="f">Details<textarea id="c-det" data-c="det" rows="2">${esc(c.det)}</textarea></label></div>
+ <div class="sec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Who gets it</h2><div class="seg"><button data-act="audall" class="${c.aud.all?'on':''}">Everyone</button><button data-act="audpick" class="${c.aud.all?'':'on'}">Choose</button></div></div>
+ ${c.aud.all?`<p class="muted">All ${S.people.length} students, faculty and staff.</p>`:`<div><p class="small muted" style="margin-bottom:8px">Departments</p><div class="picks">${S.depts.map(d=>`<button class="pick ${c.aud.depts.includes(d)?'on':''}" data-act="tdep" data-v="${esc(d)}">${esc(d)} <em>${S.people.filter(p=>p.dept===d).length}</em></button>`).join('')}</div></div>
+ <div><p class="small muted" style="margin-bottom:8px">Groups</p><div class="picks">${S.groups.map(g=>`<button class="pick ${c.aud.groups.includes(g.id)?'on':''}" data-act="tgrp" data-v="${g.id}">${esc(g.name)} <em>${g.members.length}</em></button>`).join('')}</div></div>
+ <div><p class="small muted" style="margin-bottom:8px">Individuals</p><div class="picks" style="margin-bottom:8px">${c.aud.users.map(u=>{const p=S.people.find(x=>x.id===u);return p?`<button class="pick on" data-act="rmusr" data-v="${u}">${esc(p.name)} ${ic('x')}</button>`:''}).join('')}</div><input id="addq" data-ui="addq" value="${esc(ui.addq)}" placeholder="Search by name to add a person">${sugg.length?`<div class="sugg">${sugg.map(p=>`<button data-act="addusr" data-v="${p.id}"><span>${esc(p.name)}</span><span class="muted small">${esc(p.dept)}</span></button>`).join('')}</div>`:''}</div>`}
+ <p><b>${list.length}</b> ${list.length===1?'person':'people'} selected</p></div>
+ <div class="sec"><h2>How to reach them</h2><div class="chans">${CH.map(([k,l,i])=>`<button class="tog ${c.ch[k]?'on':''}" data-act="tch" data-v="${k}"><span class="box">${c.ch[k]?ic('check'):''}</span><span>${l}<small>${list.filter(p=>reach(p,k)).length} reachable</small></span></button>`).join('')}</div></div>
+ <details class="sec"><summary style="cursor:pointer;font-weight:600">Message text <span class="muted small">(${esc(fill(c.sms,c).length)} characters by text)</span></summary><div style="display:grid;gap:12px;margin-top:12px"><label class="f">Text message and voice script<textarea id="c-sms" data-c="sms" rows="3">${esc(c.sms)}</textarea></label><div class="row"><label class="f">Push title<input id="c-pt" data-c="pushTitle" value="${esc(c.pushTitle)}"></label><label class="f">Email subject<input id="c-sub" data-c="subject" value="${esc(c.subject)}"></label></div><label class="f">Push and pop-up message<textarea id="c-pb" data-c="pushBody" rows="2">${esc(c.pushBody)}</textarea></label><p class="small muted">{location} and {details} fill in automatically. The email also includes the full instructions on this page.</p></div></details>
+ <div class="sendbar"><button class="btn red sendbtn" data-act="confirm" ${!list.length||!nch?'disabled':''}>${ic('megaphone')}${stu?'Send to Public Safety for approval':`Send alert to ${list.length}`}</button></div></section>
+ <aside class="card"><h2 style="margin-bottom:16px">What people will be told</h2>${stepsHtml(t)}</aside></div>`;
+}
+
+/* template editor */
+function vEdit(id){
+ const t=tpl(id);if(!t||!isAdmin())return vSend();
+ const st=t.steps.map(([h,it])=>'# '+h+'\n'+it.join('\n')).join('\n\n');
+ return `<div class="crumbs"><a href="#send">Send</a><span class="muted">/</span><a href="#alert-${t.id}">${esc(t.name)}</a><span class="muted">/</span><span>Edit</span></div>
+ <div class="head"><div><h1>Edit ${esc(t.name)}</h1><p class="muted">Changes apply to every future ${esc(t.name)} alert.</p></div><div class="acts"><button class="btn" data-act="restore" data-v="${t.id}">Restore manual version</button><button class="btn dark" data-act="savetpl" data-v="${t.id}">${ic('save')}Save template</button></div></div>
+ <form id="tplf" class="cols"><section class="card"><div class="sec"><div class="row"><label class="f">Alert name<input id="e-name" name="name" value="${esc(t.name)}"></label><label class="f">Severity<select id="e-sev" name="sev">${Object.entries(SEV).map(([k,v])=>`<option value="${k}" ${t.sev===k?'selected':''}>${v}</option>`).join('')}</select></label></div><label class="f">Default details<input id="e-det" name="det" value="${esc(t.det)}"></label></div>
+ <div class="sec"><h2>Messages</h2><label class="f">Text message and voice script<textarea id="e-sms" name="sms" rows="3">${esc(t.sms)}</textarea></label><div class="row"><label class="f">Push title<input id="e-pt" name="pushTitle" value="${esc(t.pushTitle)}"></label><label class="f">Email subject<input id="e-sub" name="subject" value="${esc(t.subject)}"></label></div><label class="f">Push and pop-up message<textarea id="e-pb" name="pushBody" rows="2">${esc(t.pushBody)}</textarea></label></div>
+ <div class="sec"><h2>Default channels</h2><div class="chans">${CH.map(([k,l])=>`<label class="tog ${t.channels[k]?'on':''}"><input type="checkbox" name="ch-${k}" ${t.channels[k]?'checked':''} style="width:20px;height:20px"><span>${l}</span></label>`).join('')}</div><p class="small muted">Default recipients: ${esc(audLabel(t.aud))}. Change recipients when sending.</p></div></section>
+ <section class="card"><div class="sec"><label class="f">Why you got this alert<textarea id="e-lead" name="lead" rows="3">${esc(t.lead||'')}</textarea></label><label class="f">Warning box (optional)<textarea id="e-warn" name="warn" rows="2">${esc(t.warn||'')}</textarea></label><label class="f">Instructions: start a heading line with #, one step per line<textarea id="e-steps" name="steps" rows="18" style="font-size:15px">${esc(st)}</textarea></label></div></section></form>`;
+}
+
+/* people */
+function vPeople(){
+ const q=ui.q.toLowerCase(),rows=S.people.filter(p=>(!q||p.name.toLowerCase().includes(q)||p.email.includes(q))&&(!ui.dept||p.dept===ui.dept)&&(!ui.role||(ui.role==='sender'?p.sender:p.role===ui.role)));
+ const RL={ps:'Public Safety',it:'IT',faculty:'Faculty',staff:'Staff',student:'Student'};
+ const noPhone=S.people.filter(p=>!p.phone).length;
+ return `<div class="head"><div><h1>People</h1><p class="muted">${S.people.length} enrolled · ${S.people.filter(p=>p.sender).length} appointed senders · ${noPhone} without a mobile number</p></div><div class="acts"><button class="btn dark" data-act="addperson">${ic('user-plus')}Add person</button></div></div>
+ <div class="tools"><input id="pq" data-ui="q" value="${esc(ui.q)}" placeholder="Search name or email"><select id="pd" data-ui="dept"><option value="">All departments</option>${S.depts.map(d=>`<option ${ui.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="pr" data-ui="role"><option value="">All roles</option>${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ui.role===k?'selected':''}>${v}</option>`).join('')}<option value="sender" ${ui.role==='sender'?'selected':''}>Appointed senders</option></select></div>
+ <p class="small muted" style="margin-bottom:8px">Showing ${rows.length}</p>
+ <div class="card tablecard"><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Sends all alerts</th><th>Reachable by</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr><td data-l="Name"><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></td><td data-l="Department"><select id="dep-${p.id}" data-act-ch="setdept" data-v="${p.id}" aria-label="Department for ${esc(p.name)}">${S.depts.map(d=>`<option ${p.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></td><td data-l="Role"><select id="role-${p.id}" data-act-ch="setrole" data-v="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l="Sends all alerts">${p.role==='ps'||p.role==='it'?'<span class="small muted">Always</span>':`<input type="checkbox" id="snd-${p.id}" data-act-ch="setsender" data-v="${p.id}" ${p.sender?'checked':''} aria-label="Let ${esc(p.name)} send all alerts">`}</td><td data-l="Reachable by"><span class="reach" title="Text, push, email, desktop"><span class="${p.phone?'y':'n'}">${ic('message-square-text')}</span><span class="${p.push?'y':'n'}">${ic('smartphone')}</span><span class="y">${ic('mail')}</span><span class="${p.desktop?'y':'n'}">${ic('monitor')}</span></span>${p.phone?'':'<span class="small" style="color:var(--redink);margin-left:8px">No phone</span>'}</td><td data-l=""><button class="btn sm" data-act="alertuser" data-v="${p.id}">${ic('megaphone')}Alert</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+/* groups */
+function vGroups(){
+ return `<div class="head"><div><h1>Departments and groups</h1><p class="muted">Place people with their peers, then alert a whole group at once.</p></div><button class="btn dark" data-act="newgroup">${ic('plus')}New group</button></div>
+ <h2 style="margin-bottom:12px">Custom groups</h2><div class="gl" style="margin-bottom:32px">${S.groups.map(g=>`<div class="card g"><div class="top"><div><h3>${esc(g.name)}</h3><p class="small muted" style="margin-top:4px">${esc(g.desc||'')}</p></div><span class="chip" style="background:var(--panel)">${g.members.length}</span></div><div class="mini">${g.members.slice(0,8).map(i=>{const p=S.people.find(x=>x.id===i);return p?`<span class="av" title="${esc(p.name)}">${esc(ini(p.name))}</span>`:''}).join('')}${g.members.length>8?`<span class="av">+${g.members.length-8}</span>`:''}</div><div class="acts"><button class="btn sm red" data-act="alertgroup" data-v="${g.id}">${ic('megaphone')}Alert group</button><button class="btn sm" data-act="editgroup" data-v="${g.id}">Edit members</button><button class="btn sm ghost" data-act="delgroup" data-v="${g.id}">Delete</button></div></div>`).join('')}</div>
+ <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px"><h2>Departments</h2><form id="depf" style="display:flex;gap:8px"><input id="newdep" placeholder="New department name" style="width:240px"><button class="btn" type="submit">Add</button></form></div>
+ <div class="deps">${S.depts.map(d=>{const n=S.people.filter(p=>p.dept===d).length;return `<div class="dep"><span><b>${esc(d)}</b><br><span class="small muted">${n} ${n===1?'person':'people'}</span></span><span class="acts"><button class="btn sm" data-act="alertdept" data-v="${esc(d)}" aria-label="Alert ${esc(d)}">${ic('megaphone')}</button>${n?'':`<button class="btn sm ghost" data-act="deldep" data-v="${esc(d)}">Remove</button>`}</span></div>`}).join('')}</div>
+ <p class="foot">Move people between departments on the People page.</p>`;
+}
+
+/* history */
+function vHistory(){
+ const hs=S.history.slice().sort((a,b)=>b.t-a.t),a=isAdmin();
+ return `<div class="head"><div><h1>Alert history</h1><p class="muted">Every alert sent, with delivery and safety check-ins.</p></div></div>
+ ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
+ <div class="body"><p class="msg">${esc(h.det)}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span><span style="color:var(--redink)">Need help: <b>${h.acks.help}</b></span></div>`:''}
+ ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
+}
+
+/* profile */
+function vProfile(){
+ const m=me();
+ return `<div class="head"><div><h1>My profile</h1><p class="muted">Keep these current so emergency alerts reach you.</p></div></div>
+ <form id="proff" class="cols"><section class="card"><div class="sec"><h2>Contact details</h2><label class="f">Full name<input id="p-name" name="name" value="${esc(m.name)}"></label><label class="f">Campus email<input id="p-email" name="email" type="email" value="${esc(m.email)}"></label><label class="f">Mobile phone<input id="p-phone" name="phone" type="tel" value="${esc(m.phone)}" placeholder="260-555-0100"></label><label class="f">Department<select id="p-dept" name="dept" ${isAdmin()?'':'disabled'}>${S.depts.map(d=>`<option ${m.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>${isAdmin()?'':'<p class="small muted">Public Safety or IT can change your department.</p>'}<p class="small"><b>Sending access:</b> ${esc(access(m))}</p></div>
+ <div class="sec" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" type="submit">Save profile</button><button class="btn" type="button" data-act="test">${ic('bell-ring')}Send me a test alert</button><button class="btn ghost" type="button" data-act="signout">Sign out</button></div></section>
+ <section class="card"><h2 style="margin-bottom:8px">Alert channels</h2><p class="small muted" style="margin-bottom:8px">Critical alerts always use every channel you have set up.</p>
+ <label class="sw"><span><b>Text messages</b><br><span class="small muted">To your mobile phone</span></span><input type="checkbox" name="sms" ${m.prefs.sms!==false?'checked':''}></label>
+ <label class="sw"><span><b>Push notifications</b><br><span class="small muted">Trumpet is installed on my phone</span></span><input type="checkbox" name="push" ${m.push?'checked':''}></label>
+ <label class="sw"><span><b>Email</b><br><span class="small muted">Always on for your campus email</span></span><input type="checkbox" checked disabled></label>
+ <label class="sw"><span><b>Desktop pop-ups</b><br><span class="small muted">On campus computers I sign in to</span></span><input type="checkbox" name="desktop" ${m.desktop?'checked':''}></label>
+ <label class="sw"><span><b>Voice calls</b><br><span class="small muted">A recorded call to your mobile</span></span><input type="checkbox" name="voice" ${m.prefs.voice!==false?'checked':''}></label></section></form>`;
+}
+
+/* settings */
+function vSettings(){
+ if(!isAdmin())return vSend();const s=S.settings;
+ return `<div class="head"><div><h1>Settings</h1><p class="muted">For Public Safety and IT.</p></div></div>
+ <form id="setf" class="card" style="max-width:720px;display:grid;gap:16px"><label class="f">Campus name<input id="s-campus" name="campus" value="${esc(s.campus)}"></label><label class="f">Public Safety phone<input id="s-ps" name="psPhone" value="${esc(s.psPhone)}"></label>
+ <label class="sw"><span><b>Approve General Alerts from everyone else</b><br><span class="small muted">When on, General Alerts from people who are not Public Safety, IT or appointed senders go to Public Safety to approve before anyone else gets them.</span></span><input type="checkbox" name="approval" ${s.approval?'checked':''}></label>
+ <div class="acts"><button class="btn dark" type="submit">Save settings</button><button class="btn ghost" type="button" data-act="reset">Reset demo data</button></div></form>`;
+}
+
+function render(){
+ const r=document.getElementById('root');
+ if(!me()){r.innerHTML=vLogin();icons();return}
+ const h=(location.hash||'#send').slice(1);route=h||'send';
+ let v;
+ if(route.startsWith('alert-'))v=vAlert(route.slice(6));
+ else if(route.startsWith('edit-'))v=vEdit(route.slice(5));
+ else v=({send:vSend,history:vHistory,people:isAdmin()?vPeople:vSend,groups:isAdmin()?vGroups:vSend,profile:vProfile,settings:vSettings}[route]||vSend)();
+ r.innerHTML=vShell(v);icons();
+}
+function keepFocus(fn){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart;fn();if(id){const e=document.getElementById(id);if(e){e.focus();try{e.setSelectionRange(ss,ss)}catch(x){}}}}
+
+/* modals */
+const layer=document.getElementById('layer');
+function modal(html,cls=''){layer.innerHTML=`<div class="scrim" data-act="scrim"><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;icons()}
+const close=()=>{layer.innerHTML=''};
+function phone(title,body,sms,ts){const d=new Date(ts);return `<div class="phone"><div class="screen"><div class="clock">${d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'')}</div><div class="date">${d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}</div><div class="note"><div class="ap">${HORN}TRUMPET · now</div><b>${esc(title)}</b><br>${esc(body)}</div>${sms?`<div class="note sms"><div class="ap">${ic('message-square-text')}MESSAGES · now</div>${esc(sms)}</div>`:''}</div></div>`}
+function confirmSend(){
+ const t=tpl(comp.id),c=comp,list=resolve(c.aud),cn=counts(list,c.ch),stu=!canAll()&&S.settings.approval;
+ modal(`<div style="display:flex;gap:16px;align-items:center"><span class="bigico s-${t.sev}" style="width:56px;height:56px">${ic(t.icon)}</span><div><h2>${stu?'Submit':'Send'} ${esc(t.name)}?</h2><p class="muted small" style="margin-top:4px">To ${esc(audLabel(c.aud))} · ${list.length} people</p></div></div>
+ <div class="msg">${esc(fill(c.sms,c))}</div>
+ <div class="stats">${Object.entries(cn).map(([k,v])=>`<span>${esc(CH.find(x=>x[0]===k)[1])}: <b>${v}</b></span>`).join('')}</div>
+ ${stu?'<p class="small muted">Public Safety will review this alert before it goes out.</p>':''}
+ <div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="dosend" style="min-height:52px;padding:0 24px;font-size:17px">${ic('megaphone')}${stu?'Submit for approval':'Send now'}</button></div>`);
+ setTimeout(()=>document.querySelector('[data-act=dosend]')?.focus(),30);
+}
+function record(c,status){const t=tpl(c.id),list=resolve(c.aud);const h={id:'h'+Date.now(),t:Date.now(),tpl:c.id,title:t.name,by:me().name,aud:audLabel(c.aud),loc:c.loc.trim(),det:fill(c.sms,c),counts:counts(list,c.ch),total:list.length,status,acks:{safe:0,help:0},comp:JSON.parse(JSON.stringify(c))};S.history.push(h);save();return h}
+function deliver(h){
+ const c=h.comp,t=tpl(c.id),list=resolve(c.aud);
+ modal(`<h2 id="dh">Sending ${esc(t.name)}…</h2><div class="done"><div class="bars">${Object.entries(h.counts).map(([k,v])=>`<div class="bar"><span>${esc(CH.find(x=>x[0]===k)[1])}</span><span class="track"><span class="fill" data-w="${v?100:0}"></span></span><b data-n="${v}">0</b></div>`).join('')}<p class="small muted" id="dnote">Delivering to ${list.length} people.</p></div>${phone(fill(c.pushTitle,c),fill(c.pushBody,c),c.ch.sms?fill(c.sms,c):'',h.t)}</div><div class="mrow"><button class="btn dark" data-act="finish" data-v="${h.id}">Done</button></div>`,'wide');
+ requestAnimationFrame(()=>{document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%')});
+ const nums=[...document.querySelectorAll('[data-n]')],t0=performance.now();
+ const tick=now=>{const k=Math.min(1,(now-t0)/1400);nums.forEach(n=>n.textContent=Math.round(n.dataset.n*k));if(k<1)requestAnimationFrame(tick);else{const dh=document.getElementById('dh');if(dh)dh.textContent=t.name+' sent';const dn=document.getElementById('dnote');if(dn)dn.textContent='Delivered at '+new Date(h.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'. Check-ins will appear in History.'}};
+ requestAnimationFrame(tick);
+ h.acks.safe=Math.round(list.length*.62);save();
+}
+function incoming(h){
+ const c=h.comp,t=tpl(c.id);
+ layer.innerHTML=`<div class="incoming s-${t.sev}" role="alertdialog" aria-modal="true"><div class="inbox"><span class="pulse">${ic(t.icon)}</span><p style="font-weight:600;opacity:.9">TRUMPET ALERT · ${esc(SEV[t.sev].toUpperCase())}</p><h1>${esc(fill(c.pushTitle,c))}</h1><p style="font-size:19px">${esc(fill(c.pushBody,c))}</p><p style="opacity:.9">${esc(t.lead||'')}</p><div class="acts"><button class="btn w" data-act="ack" data-v="${h.id}" data-k="safe">${ic('check')}I'm safe</button><button class="btn" data-act="ack" data-v="${h.id}" data-k="help">${ic('life-buoy')}I need help</button><a class="btn" href="#alert-${t.id}" data-act="ack" data-v="${h.id}" data-k="">View instructions</a></div><p class="small" style="opacity:.8">This is how the desktop pop-up looks to people who receive this alert.</p></div></div>`;icons();
+}
+function personForm(){
+ modal(`<h2>Add a person</h2><form id="addf" style="display:grid;gap:12px"><label class="f">Full name<input id="a-name" name="name" required></label><label class="f">Campus email<input id="a-email" name="email" type="email" required></label><label class="f">Mobile phone<input id="a-phone" name="phone" type="tel"></label><div class="row"><label class="f">Department<select id="a-dept" name="dept">${S.depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></label><label class="f">Role<select id="a-role" name="role"><option value="student">Student</option><option value="faculty">Faculty</option><option value="staff">Staff</option><option value="ps">Public Safety</option><option value="it">IT</option></select></label></div><div class="mrow"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn dark" type="submit">Add person</button></div></form>`);
+}
+let gEdit=null;
+function groupForm(g){
+ gEdit=g?{id:g.id,name:g.name,desc:g.desc||'',members:g.members.slice(),q:''}:{id:null,name:'',desc:'',members:[],q:''};groupBody();
+}
+function groupBody(){
+ const g=gEdit,q=g.q.toLowerCase(),list=S.people.filter(p=>!q||p.name.toLowerCase().includes(q)||p.dept.toLowerCase().includes(q)).slice(0,80);
+ const html=`<h2>${g.id?'Edit group':'New group'}</h2><div class="row"><label class="f">Group name<input id="g-name" data-g="name" value="${esc(g.name)}" placeholder="e.g. Kramer Chapel staff"></label><label class="f">Description<input id="g-desc" data-g="desc" value="${esc(g.desc)}"></label></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${g.members.length} members</b><input id="g-q" data-g="q" value="${esc(g.q)}" placeholder="Filter by name or department" style="max-width:280px"></div><div class="list">${list.map(p=>`<label class="chk"><input type="checkbox" data-gm="${p.id}" ${g.members.includes(p.id)?'checked':''}><span>${esc(p.name)} <span class="small muted">· ${esc(p.dept)}</span></span></label>`).join('')}</div><div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn dark" data-act="savegroup" ${g.name.trim()?'':'disabled'}>Save group</button></div>`;
+ const box=layer.querySelector('.modal');if(box)keepFocus(()=>{box.innerHTML=html;icons()});else modal(html,'wide');
+}
+
+/* events */
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v;
+ if(a==='scrim'){if(e.target===el)close();return}
+ const c=comp;
+ switch(a){
+ case 'as':S.me=el.dataset.id;save();location.hash='send';render();break;
+ case 'signout':S.me=null;save();comp=null;render();break;
+ case 'audall':c.aud.all=true;render();break;
+ case 'audpick':c.aud.all=false;render();break;
+ case 'tdep':{const i=c.aud.depts.indexOf(v);i<0?c.aud.depts.push(v):c.aud.depts.splice(i,1);render();break}
+ case 'tgrp':{const i=c.aud.groups.indexOf(v);i<0?c.aud.groups.push(v):c.aud.groups.splice(i,1);render();break}
+ case 'addusr':c.aud.users.push(v);ui.addq='';render();document.getElementById('addq')?.focus();break;
+ case 'rmusr':c.aud.users=c.aud.users.filter(u=>u!==v);render();break;
+ case 'tch':c.ch[v]=!c.ch[v];render();break;
+ case 'confirm':confirmSend();break;
+ case 'close':close();break;
+ case 'dosend':{const stu=!canAll()&&S.settings.approval;const h=record(comp,stu?'pending':'sent');if(stu){close();toast('Sent to Public Safety for approval');comp=null;go('history')}else deliver(h);break}
+ case 'finish':{const h=S.history.find(x=>x.id===v);comp=null;close();const mine=h&&resolve(h.comp.aud).some(p=>p.id===S.me);go('history');if(mine)setTimeout(()=>incoming(h),250);break}
+ case 'ack':{const h=S.history.find(x=>x.id===v);if(h&&el.dataset.k){h.acks[el.dataset.k]++;save();toast(el.dataset.k==='safe'?'Marked safe. Thank you.':'Public Safety has been notified that you need help.')}close();render();break}
+ case 'test':{const h={id:'test',t:Date.now(),comp:{id:'general',loc:'your devices',det:'This is a test of Trumpet. No action is needed.',pushTitle:'Test alert',pushBody:'{details}',sms:'',ch:{},aud:{all:true,depts:[],groups:[],users:[]}},acks:{safe:0,help:0}};incoming(h);break}
+ case 'approve':{const h=S.history.find(x=>x.id===v);h.status='sent';h.t=Date.now();h.by+=' (approved by '+me().name+')';save();render();deliver(h);break}
+ case 'reject':{const h=S.history.find(x=>x.id===v);h.status='rejected';save();render();toast('Alert declined');break}
+ case 'savetpl':saveTpl(v);break;
+ case 'restore':{const b=JSON.parse(BASE).find(t=>t.id===v),i=S.tpls.findIndex(t=>t.id===v);S.tpls[i]=b;save();comp=null;render();toast('Restored the manual version');break}
+ case 'alertuser':preAud={all:false,depts:[],groups:[],users:[v]};comp=null;go('alert-general');break;
+ case 'alertgroup':preAud={all:false,depts:[],groups:[v],users:[]};comp=null;go('alert-general');break;
+ case 'alertdept':preAud={all:false,depts:[v],groups:[],users:[]};comp=null;go('alert-general');break;
+ case 'addperson':personForm();break;
+ case 'newgroup':groupForm(null);break;
+ case 'editgroup':groupForm(S.groups.find(g=>g.id===v));break;
+ case 'delgroup':{const g=S.groups.find(x=>x.id===v);modal(`<h2>Delete ${esc(g.name)}?</h2><p class="muted">The ${g.members.length} members stay in Trumpet; only the group is removed.</p><div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="delgroup2" data-v="${g.id}">Delete group</button></div>`);break}
+ case 'delgroup2':S.groups=S.groups.filter(g=>g.id!==v);save();close();render();break;
+ case 'deldep':S.depts=S.depts.filter(d=>d!==v);save();render();break;
+ case 'savegroup':{const g=gEdit;if(!g.name.trim())break;if(g.id){Object.assign(S.groups.find(x=>x.id===g.id),{name:g.name.trim(),desc:g.desc,members:g.members})}else S.groups.push({id:'g'+Date.now(),name:g.name.trim(),desc:g.desc,members:g.members});save();close();render();toast('Group saved');break}
+ case 'reset':modal(`<h2>Reset demo data?</h2><p class="muted">This restores the sample people, groups, templates and history in this browser.</p><div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="reset2">Reset</button></div>`);break;
+ case 'reset2':{const m=S.me;S=fresh();S.me=m;save();close();comp=null;render();toast('Demo data reset');break}
+ }
+});
+function saveTpl(id){
+ const f=document.getElementById('tplf');if(!f)return;const d=new FormData(f),t=tpl(id);
+ ['name','sev','det','sms','pushTitle','pushBody','subject','lead','warn'].forEach(k=>t[k]=String(d.get(k)||'').trim());
+ CH.forEach(([k])=>t.channels[k]=d.get('ch-'+k)==='on');
+ const steps=[];String(d.get('steps')).split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l.startsWith('#'))steps.push([l.replace(/^#+\s*/,''),[]]);else{if(!steps.length)steps.push(['Instructions',[]]);steps[steps.length-1][1].push(l.replace(/^[-*•]\s*/,''))}});
+ t.steps=steps;save();comp=null;toast('Template saved');go('alert-'+id);
+}
+document.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.dataset.c&&comp){comp[el.dataset.c]=el.value;if(el.dataset.c==='sms'){const s=document.querySelector('details.sec summary .small');if(s)s.textContent='('+fill(comp.sms,comp).length+' characters by text)'}return}
+ if(el.dataset.ui){ui[el.dataset.ui]=el.value;keepFocus(render);return}
+ if(el.dataset.g&&gEdit){gEdit[el.dataset.g]=el.value;if(el.dataset.g==='q')groupBody();else{const b=layer.querySelector('[data-act=savegroup]');if(b)b.disabled=!gEdit.name.trim()}return}
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.gm&&gEdit){const i=gEdit.members.indexOf(el.dataset.gm);el.checked?i<0&&gEdit.members.push(el.dataset.gm):i>=0&&gEdit.members.splice(i,1);const b=layer.querySelector('.modal b');if(b)b.textContent=gEdit.members.length+' members';return}
+ if(el.dataset.actCh){const p=S.people.find(x=>x.id===el.dataset.v);if(el.dataset.actCh==='setdept')p.dept=el.value;else if(el.dataset.actCh==='setsender')p.sender=el.checked;else p.role=el.value;save();toast(el.dataset.actCh==='setsender'?(p.sender?p.name+' can now send every alert':p.name+' can send General Alerts only'):p.name+' updated');render();if(p.id===S.me)render();return}
+ if(el.closest('#tplf')&&el.type==='checkbox'){el.closest('.tog')?.classList.toggle('on',el.checked)}
+ if(el.dataset.ui){ui[el.dataset.ui]=el.value;render()}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target;
+ if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;save();location.hash='send';render()}else document.getElementById('lerr').style.display='block'}
+ if(f.id==='proff'){const d=new FormData(f),m=me();m.name=String(d.get('name')).trim()||m.name;m.email=String(d.get('email')).trim()||m.email;m.phone=String(d.get('phone')).trim();if(isAdmin())m.dept=d.get('dept');m.push=d.get('push')==='on';m.desktop=d.get('desktop')==='on';m.prefs.sms=d.get('sms')==='on';m.prefs.voice=d.get('voice')==='on';m.voice=!!m.phone;save();render();toast('Profile saved')}
+ if(f.id==='setf'){const d=new FormData(f);S.settings.campus=String(d.get('campus')).trim();S.settings.psPhone=String(d.get('psPhone')).trim();S.settings.approval=d.get('approval')==='on';save();render();toast('Settings saved')}
+ if(f.id==='depf'){const n=document.getElementById('newdep').value.trim();if(n&&!S.depts.includes(n)){S.depts.push(n);save();render();toast('Department added')}}
+ if(f.id==='addf'){const d=new FormData(f);const p={id:'u'+Date.now(),name:String(d.get('name')).trim(),email:String(d.get('email')).trim().toLowerCase(),phone:String(d.get('phone')).trim(),dept:d.get('dept'),role:d.get('role'),title:'',push:false,desktop:false,prefs:{sms:true,push:true,email:true,desktop:true,voice:true}};p.voice=!!p.phone;S.people.unshift(p);save();close();render();toast(p.name+' added')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&layer.innerHTML&&!layer.querySelector('.incoming'))close()});
+window.addEventListener('hashchange',()=>{close();render();window.scrollTo(0,0)});
+if(!window.lucide){const s=document.querySelector('script[src*=lucide]');s&&s.addEventListener('load',icons)}
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+}
+</script>
+</body>
+</html>
