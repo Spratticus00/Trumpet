@@ -206,6 +206,8 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
 .stats b{font-variant-numeric:tabular-nums}
 .pend{background:color-mix(in srgb,var(--urg) 14%,var(--surface));color:light-dark(#8a4600,#ffb066)}
+.rinfo{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+.rinfo h2{font-size:17px;margin-bottom:12px}
 .msg{white-space:pre-wrap;font-size:14px;background:var(--tint);padding:12px;border-radius:var(--r8)}
 /* modal: raised layer */
 .scrim{position:fixed;inset:0;background:rgba(8,10,12,.6);display:grid;place-items:center;padding:calc(16px + var(--pb)) 16px 16px;z-index:50}
@@ -567,7 +569,7 @@ function vHistory(){
  return `<div class="head"><div><h1>Alert history</h1><p class="muted">Every alert sent, with delivery and safety check-ins.</p></div></div>
  ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
  <div class="body"><p class="msg">${esc(h.det)}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span><span style="color:var(--redink)">Need help: <b>${h.acks.help}</b></span></div>`:''}
- ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
+ ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
 }
 
 /* alerts received, for people who cannot send */
