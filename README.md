@@ -24,5 +24,5 @@ Trumpet then opens full screen from its own icon and keeps working offline after
 ## Files
 
 - `index.html`: the whole app (HTML, CSS and JavaScript)
-- `manifest.webmanifest`, `icons/`: app name and home screen icons
+- `manifest.webmanifest`, `icons/`: app name and home screen icons (`icons/icon-1024.png` is the original artwork)
 - `sw.js`: service worker for offline use
