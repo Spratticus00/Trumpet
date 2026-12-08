@@ -13,6 +13,10 @@ Open the GitHub Pages link for this repository and tap a sample account to sign 
 - Ruth Ambervale, faculty, appointed sender: every alert
 - Caleb Dunhallow, student: receives alerts only (Alerts and Profile tabs)
 
+## Settings
+
+Tap the gear on the Profile tab. Everyone can switch light or dark mode and create a 4-digit sign-in PIN (with Change PIN and Reset PIN). Your password always still works. Public Safety and IT can also set the campus name, the Public Safety phone number and extension, and turn off the example text in empty fields, so another campus can use Trumpet.
+
 ## Add it to an iPhone or iPad home screen
 
 1. Open the link in **Safari**.

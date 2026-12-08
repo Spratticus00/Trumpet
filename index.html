@@ -246,6 +246,15 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sw:last-child{border:0}
 .sw input{width:24px;height:24px;min-height:0;flex:none}
+.gear{width:44px;padding:0}
+label.f:has(.pinbox){justify-items:center;text-align:center}
+.setgrid{display:grid;gap:16px;max-width:760px}
+.setgrid>.card{display:grid;gap:16px}
+.sethead{display:grid;gap:4px}
+.pinbox{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:.5em;text-align:center;padding:12px 0 12px .5em;max-width:200px;justify-self:center}
+.who2{display:flex;align-items:center;gap:12px}
+.linkbtn{border:0;background:none;padding:8px 0;color:var(--info);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.err{color:var(--redink);font-size:14px}
 .foot{margin-top:32px;font-size:13px;color:var(--mute)}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.done{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
@@ -281,7 +290,7 @@ table{font-size:13px}
 </head>
 <body>
 <div id="root"><p style="padding:24px">Loading Trumpet…</p></div>
-<div class="psbar" role="banner"><span>Public Safety:</span><a href="tel:+12604522110" aria-label="Call Public Safety at 260-452-2110"><i data-lucide="phone"></i>260-452-2110</a><span class="ext">(Ext. 2110)</span></div>
+<div class="psbar" role="banner" id="psbar"></div>
 <div id="notice"></div>
 <div id="layer"></div>
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -446,13 +455,20 @@ function seedMore(P,G){
 /* state */
 const KEY='trumpet-demo-v3';
 let S;
-function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:seedHistory().concat(seedMore(P,G)),mig3:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260.452.2110',approval:false},me:null}}
+function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:seedHistory().concat(seedMore(P,G)),mig3:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,approval:false},me:null}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.people)S=fresh();
 if(!S.mig1){const t=S.tpls.find(x=>x.id==='trauma');if(t&&t.sev==='adv'){t.sev='crit';CH.forEach(([k])=>t.channels[k]=true)}S.mig1=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.mig4){const st=S.settings;if(!st.psPhone||/^260[.]452[.]2110$/.test(st.psPhone))st.psPhone='260-452-2110';if(st.psExt===undefined)st.psExt='2110';if(st.examples===undefined)st.examples=true;S.mig4=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig3){const add=seedMore(S.people,S.groups).filter(n=>!S.history.some(h=>h.id===n.id));S.history.push(...add);S.mig3=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig2){const B=JSON.parse(BASE);S.tpls.forEach(t=>{const b=B.find(x=>x.id===t.id);if(b){t.lead=b.lead;t.warn=b.warn;t.steps=b.steps}});S.mig2=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const telOf=n=>{const d=String(n).replace(/\D/g,'');return 'tel:'+(d.length===10?'+1'+d:d)};
+/* swap the default Public Safety number in alert text for this campus's number */
+const camp=str=>{const st=S.settings,ph=st.psPhone||'',ex=(st.psExt||'').trim();let o=String(str??'').replace(/260[.-]452[.-]2110/g,ph);o=ex?o.replace(/([Ee]xt\.) 2110/g,'$1 '+ex):o.replace(/ \((?:[Ee]xt\.) 2110[^)]*\)/g,'').replace(/(?:at )?[Ee]xt\. 2110/g,'at '+ph);return o};
+const ph=t=>S.settings.examples===false?'':` placeholder="${esc(t)}"`;
+const pinHash=(id,pin)=>{let h=2166136261;for(const c of id+':'+pin){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
+const weakPin=v=>/^(\d)\1{3}$/.test(v)||'0123456789'.includes(v)||'9876543210'.includes(v);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=n=>`<i data-lucide="${n}"></i>`;
 const me=()=>S.people.find(p=>p.id===S.me);
@@ -462,7 +478,7 @@ const access=p=>p.role==='ps'||p.role==='it'?'can send every alert, edit alerts 
 const tpl=id=>S.tpls.find(t=>t.id===id);
 const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
 const fmt=t=>{const d=new Date(t);return d.toLocaleDateString([], {month:'short',day:'numeric'})+', '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
-const fill=(s,c)=>String(s).replaceAll('{location}',c.loc.trim()||'campus').replaceAll('{details}',c.det.trim()).replace(/\s{2,}/g,' ').trim();
+const fill=(s,c)=>camp(s).replaceAll('{location}',c.loc.trim()||'campus').replaceAll('{details}',c.det.trim()).replace(/\s{2,}/g,' ').trim();
 function resolve(a){if(a.all)return S.people.slice();const ids=new Set(a.users);S.people.forEach(p=>{if(a.depts.includes(p.dept))ids.add(p.id)});S.groups.forEach(g=>{if(a.groups.includes(g.id))g.members.forEach(i=>ids.add(i))});return S.people.filter(p=>ids.has(p.id))}
 function reach(p,ch){if(ch==='sms'||ch==='voice')return !!p.phone&&p.prefs[ch]!==false;if(ch==='email')return !!p.email;if(ch==='push')return p.push;if(ch==='desktop')return p.desktop}
 function counts(list,chs){const o={};CH.forEach(([k])=>{if(chs[k])o[k]=list.filter(p=>reach(p,k)).length});return o}
@@ -478,19 +494,21 @@ function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 const standalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const ios=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function installTip(){return ios()&&!standalone()?`<p class="install">${ic('share')}<span>Install Trumpet: tap the Share button in Safari, then <b>Add to Home Screen</b>.</span></p>`:''}
+function pinCard(p){return `<div><h2>Welcome back</h2><p class="muted" style="margin-top:8px">Enter your 4-digit PIN.</p></div><div class="who2"><span class="av">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></div><form id="pinlogin" style="display:grid;gap:12px"><label class="f">PIN<input id="lpin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label><p id="pinerr" class="err" role="alert"></p><button class="btn dark" type="submit">Sign in with PIN</button></form><button type="button" class="linkbtn" data-act="usepw">Use password or a different account</button>`}
 function vLogin(){
+ const pu=S.pinUser&&S.people.find(p=>p.id===S.pinUser&&p.pin),usePin=pu&&!ui.pw;
  const demo=['u1','u2','u3','u4'].map(id=>S.people.find(p=>p.id===id)).filter(Boolean);
  return `<div class="login"><section class="lpic"><img class="applogo" src="icons/icon-512.png" alt="Trumpet app icon" width="200" height="200"><div><h1>Trumpet</h1><p style="margin-top:12px;font-size:18px">Emergency alerts for ${esc(S.settings.campus)}. Text, push, email, desktop pop-up and voice call, sent from one screen.</p></div></section>
- <section class="lform"><div class="lcard"><div><h2>Sign in</h2><p class="muted" style="margin-top:8px">Use your campus account.</p></div>
- <form id="loginf" style="display:grid;gap:12px"><label class="f">Campus email<input id="lemail" type="email" autocomplete="username" placeholder="name@campus.edu" required></label><label class="f">Password<input id="lpass" type="password" autocomplete="current-password" required></label><p id="lerr" class="small" style="color:var(--redink);display:none">No account found for that email.</p><button class="btn dark" type="submit">Sign in</button></form>
+ <section class="lform"><div class="lcard">${usePin?pinCard(pu):`<div><h2>Sign in</h2><p class="muted" style="margin-top:8px">Use your campus account.</p></div>
+ <form id="loginf" style="display:grid;gap:12px"><label class="f">Campus email<input id="lemail" type="email" autocomplete="username" ${ph('name@campus.edu')} required></label><label class="f">Password<input id="lpass" type="password" autocomplete="current-password" required></label><p id="lerr" class="small" style="color:var(--redink);display:none">No account found for that email.</p><button class="btn dark" type="submit">Sign in</button></form>${pu?'<button type="button" class="linkbtn" data-act="usepin">Use your PIN instead</button>':''}`}
  ${installTip()}<div class="demo"><p class="small muted">Prototype: tap a sample account to sign in as that role.</p>${demo.map(p=>`<button data-act="as" data-id="${p.id}"><span class="av">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.title)}${' · '+access(p)}</span></span></button>`).join('')}</div></div></section></div>`;
 }
 
 /* shell */
 function vShell(inner){
  const m=me(),a=isAdmin();
- const items=canAll()?[['send','Send','send'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user'],a&&['settings','Settings','settings']].filter(Boolean):[['alerts','Alerts','bell'],['profile','Profile','circle-user']];
- const cur=route.startsWith('alert-')||route.startsWith('edit-')?'send':route;
+ const items=canAll()?[['send','Send','send'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user']].filter(Boolean):[['alerts','Alerts','bell'],['profile','Profile','circle-user']];
+ const cur=route.startsWith('alert-')||route.startsWith('edit-')?'send':route==='settings'?'profile':route;
  return `<div class="app"><nav class="rail"><div class="brand"><img class="bmark" src="icons/icon-192.png" alt="" width="32" height="32">Trumpet</div>${items.map(([h,l,i])=>`<a class="nav ${cur===h?'on':''} ${h==='settings'?'hide-m':''}" href="#${h}">${ic(i)}<span>${l}</span></a>`).join('')}<div class="who"><span class="av">${esc(ini(m.name))}</span><span>${esc(m.name)}<small>${esc(m.dept)}</small></span></div></nav><main>${inner}</main></div>`;
 }
 
@@ -509,7 +527,7 @@ function vSend(){
 
 /* alert page */
 function newComp(t){return {id:t.id,loc:'',det:t.det,sms:t.sms,pushTitle:t.pushTitle,pushBody:t.pushBody,subject:t.subject,ch:{...t.channels},aud:preAud||JSON.parse(JSON.stringify(t.aud))}}
-function stepsHtml(t){return `${t.lead?`<div class="steps"><h3>Why you got this alert</h3></div><p class="lead">${esc(t.lead)}</p>`:''}${t.warn?`<p class="callout">${ic('triangle-alert')}<span>${esc(t.warn)}</span></p>`:''}<div class="steps">${t.steps.map(([h,items])=>`<h3>${esc(h)}</h3><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>`}
+function stepsHtml(t){return `${t.lead?`<div class="steps"><h3>Why you got this alert</h3></div><p class="lead">${esc(camp(t.lead))}</p>`:''}${t.warn?`<p class="callout">${ic('triangle-alert')}<span>${esc(camp(t.warn))}</span></p>`:''}<div class="steps">${t.steps.map(([h,items])=>`<h3>${esc(h)}</h3><ul>${items.map(i=>`<li>${esc(camp(i))}</li>`).join('')}</ul>`).join('')}</div>`}
 function vAlert(id){
  const t=tpl(id);if(!t)return vSend();
  if(!canAll()){setTimeout(()=>location.replace('#alerts'));return ''}
@@ -519,7 +537,7 @@ function vAlert(id){
  const q=ui.addq.trim().toLowerCase(),sugg=q?S.people.filter(p=>p.name.toLowerCase().includes(q)&&!c.aud.users.includes(p.id)).slice(0,5):[];
  return `<div class="crumbs"><a href="#send">Send</a><span class="muted">/</span><span>${esc(t.name)}</span></div>
  <div class="ahead"><span class="bigico s-${t.sev}">${ic(t.icon)}</span><div style="flex:1"><h1>${esc(t.name)}</h1><p style="margin-top:8px"><span class="chip s-${t.sev}">${SEV[t.sev]}</span></p></div>${isAdmin()?`<a class="btn" href="#edit-${t.id}">${ic('pencil')}Edit template</a>`:''}</div>
- <div class="cols"><section class="card"><div class="sec"><h2>Where and what</h2><div class="row"><label class="f">Location<input id="c-loc" data-c="loc" value="${esc(c.loc)}" placeholder="e.g. Loehe Hall, 2nd floor"></label></div><label class="f">Details<textarea id="c-det" data-c="det" rows="2">${esc(c.det)}</textarea></label></div>
+ <div class="cols"><section class="card"><div class="sec"><h2>Where and what</h2><div class="row"><label class="f">Location<input id="c-loc" data-c="loc" value="${esc(c.loc)}" ${ph('e.g. Loehe Hall, 2nd floor')}></label></div><label class="f">Details<textarea id="c-det" data-c="det" rows="2">${esc(c.det)}</textarea></label></div>
  <div class="sec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Who gets it</h2><div class="seg"><button data-act="audall" class="${c.aud.all?'on':''}">Everyone</button><button data-act="audpick" class="${c.aud.all?'':'on'}">Choose</button></div></div>
  ${c.aud.all?`<p class="muted">All ${S.people.length} students, faculty and staff.</p>`:`<div><p class="small muted" style="margin-bottom:8px">Departments</p><div class="picks">${S.depts.map(d=>`<button class="pick ${c.aud.depts.includes(d)?'on':''}" data-act="tdep" data-v="${esc(d)}">${esc(d)} <em>${S.people.filter(p=>p.dept===d).length}</em></button>`).join('')}</div></div>
  <div><p class="small muted" style="margin-bottom:8px">Groups</p><div class="picks">${S.groups.map(g=>`<button class="pick ${c.aud.groups.includes(g.id)?'on':''}" data-act="tgrp" data-v="${g.id}">${esc(g.name)} <em>${g.members.length}</em></button>`).join('')}</div></div>
@@ -568,7 +586,7 @@ function vHistory(){
  const hs=S.history.slice().sort((a,b)=>b.t-a.t),a=isAdmin();
  return `<div class="head"><div><h1>Alert history</h1><p class="muted">Every alert sent, with delivery and safety check-ins.</p></div></div>
  ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
- <div class="body"><p class="msg">${esc(h.det)}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span><span style="color:var(--redink)">Need help: <b>${h.acks.help}</b></span></div>`:''}
+ <div class="body"><p class="msg">${esc(camp(h.det))}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span><span style="color:var(--redink)">Need help: <b>${h.acks.help}</b></span></div>`:''}
  ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
 }
 
@@ -578,37 +596,49 @@ function vInbox(){
  const m=me(),hs=S.history.filter(gotIt).sort((a,b)=>b.t-a.t);
  const miss=!m.phone?`<div class="banner"><span>${ic('triangle-alert')} Add your mobile number so you can receive text and voice alerts.</span><a class="btn sm" href="#profile">Update profile</a></div>`:'';
  return `${miss}<div class="head"><div><h1>Alerts</h1><p class="muted">Emergency alerts sent to you by Public Safety and IT. Open one to see what to do.</p></div></div>
- ${hs.map((h,i)=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell',steps:[]};return `<details class="h" ${i===0?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.loc||'Campus')}</span></span><span class="t">${esc(fmt(h.t))}</span></summary><div class="body"><p class="msg">${esc(h.det)}</p>${t.steps?stepsHtml(t):''}</div></details>`}).join('')||'<div class="card"><p class="muted">No alerts have been sent to you. When Public Safety or IT sends one, it will appear here.</p></div>'}`;
+ ${hs.map((h,i)=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell',steps:[]};return `<details class="h" ${i===0?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.loc||'Campus')}</span></span><span class="t">${esc(fmt(h.t))}</span></summary><div class="body"><p class="msg">${esc(camp(h.det))}</p>${t.steps?stepsHtml(t):''}</div></details>`}).join('')||'<div class="card"><p class="muted">No alerts have been sent to you. When Public Safety or IT sends one, it will appear here.</p></div>'}`;
 }
 
 /* profile */
 function vProfile(){
  const m=me();
- return `<div class="head"><div><h1>My profile</h1><p class="muted">Keep these current so emergency alerts reach you.</p></div></div>
- <form id="proff" class="cols"><section class="card"><div class="sec"><h2>Contact details</h2><label class="f">Full name<input id="p-name" name="name" value="${esc(m.name)}"></label><label class="f">Campus email<input id="p-email" name="email" type="email" value="${esc(m.email)}"></label><label class="f">Mobile phone<input id="p-phone" name="phone" type="tel" value="${esc(m.phone)}" placeholder="260-555-0100"></label><label class="f">Department<select id="p-dept" name="dept" ${isAdmin()?'':'disabled'}>${S.depts.map(d=>`<option ${m.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>${isAdmin()?'':'<p class="small muted">Public Safety or IT can change your department.</p>'}<p class="small"><b>Sending access:</b> ${esc(access(m))}</p></div>
+ return `<div class="head"><div><h1>My profile</h1><p class="muted">Keep these current so emergency alerts reach you.</p></div><a class="btn gear" href="#settings" aria-label="Settings" title="Settings">${ic('settings')}</a></div>
+ <form id="proff" class="cols"><section class="card"><div class="sec"><h2>Contact details</h2><label class="f">Full name<input id="p-name" name="name" value="${esc(m.name)}"></label><label class="f">Campus email<input id="p-email" name="email" type="email" value="${esc(m.email)}"></label><label class="f">Mobile phone<input id="p-phone" name="phone" type="tel" value="${esc(m.phone)}" ${ph('260-555-0100')}></label><label class="f">Department<select id="p-dept" name="dept" ${isAdmin()?'':'disabled'}>${S.depts.map(d=>`<option ${m.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>${isAdmin()?'':'<p class="small muted">Public Safety or IT can change your department.</p>'}<p class="small"><b>Sending access:</b> ${esc(access(m))}</p></div>
  <div class="sec" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" type="submit">Save profile</button><button class="btn" type="button" data-act="test">${ic('bell-ring')}Send me a test alert</button><button class="btn ghost" type="button" data-act="signout">Sign out</button></div></section>
  <section class="card"><h2 style="margin-bottom:8px">Alert channels</h2><p class="small muted" style="margin-bottom:8px">Critical alerts always use every channel you have set up.</p>
  <label class="sw"><span><b>Text messages</b><br><span class="small muted">To your mobile phone</span></span><input type="checkbox" name="sms" ${m.prefs.sms!==false?'checked':''}></label>
  <label class="sw"><span><b>Push notifications</b><br><span class="small muted">Trumpet is installed on my phone</span></span><input type="checkbox" name="push" ${m.push?'checked':''}></label>
  <label class="sw"><span><b>Email</b><br><span class="small muted">Always on for your campus email</span></span><input type="checkbox" checked disabled></label>
  <label class="sw"><span><b>Desktop pop-ups</b><br><span class="small muted">On campus computers I sign in to</span></span><input type="checkbox" name="desktop" ${m.desktop?'checked':''}></label>
- <label class="sw"><span><b>Voice calls</b><br><span class="small muted">A recorded call to your mobile</span></span><input type="checkbox" name="voice" ${m.prefs.voice!==false?'checked':''}></label></section></form>
- <section class="card" style="margin-top:24px"><div style="display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between"><div><h2>Appearance</h2><p class="small muted" style="margin-top:4px">Choose light or dark mode for Trumpet on this device.</p></div><div class="seg" role="group" aria-label="Appearance">${[['auto','Match device','monitor-smartphone'],['light','Light','sun'],['dark','Dark','moon']].map(([k,l,i])=>`<button type="button" data-act="theme" data-v="${k}" class="${theme()===k?'on':''}" aria-pressed="${theme()===k}">${ic(i)}${l}</button>`).join('')}</div></div></section>`;
+ <label class="sw"><span><b>Voice calls</b><br><span class="small muted">A recorded call to your mobile</span></span><input type="checkbox" name="voice" ${m.prefs.voice!==false?'checked':''}></label></section></form>`;
 }
 
 /* settings */
 function vSettings(){
- if(!isAdmin())return vSend();const s=S.settings;
- return `<div class="head"><div><h1>Settings</h1><p class="muted">For Public Safety and IT.</p></div></div>
- <form id="setf" class="card" style="max-width:720px;display:grid;gap:16px"><label class="f">Campus name<input id="s-campus" name="campus" value="${esc(s.campus)}"></label><label class="f">Public Safety phone<input id="s-ps" name="psPhone" value="${esc(s.psPhone)}"></label>
- <div class="acts"><button class="btn dark" type="submit">Save settings</button><button class="btn ghost" type="button" data-act="reset">Reset demo data</button></div></form>`;
+ const st=S.settings,m=me(),a=isAdmin(),th=theme();
+ const seg=[['auto','Match device','monitor-smartphone'],['light','Light','sun'],['dark','Dark','moon']].map(([k,l,i])=>`<button type="button" data-act="theme" data-v="${k}" class="${th===k?'on':''}" aria-pressed="${th===k}">${ic(i)}${l}</button>`).join('');
+ const pin=m.pin?`<p class="small muted">Your PIN is on. You can sign in on this device with your PIN or your password.</p><div class="acts"><button class="btn" data-act="pin" data-v="change">${ic('key-round')}Change PIN</button><button class="btn" data-act="pin" data-v="reset">${ic('rotate-ccw')}Reset PIN</button><button class="btn ghost" data-act="pinoff">Turn off PIN</button></div><p class="small muted">Forgot your PIN? Use Reset PIN and confirm with your password.</p>`
+  :`<p class="small muted">Create a 4-digit PIN for faster sign-in on this device. Your password will still work.</p><div class="acts"><button class="btn dark" data-act="pin" data-v="new">${ic('key-round')}Create PIN</button></div>`;
+ return `<div class="crumbs"><a href="#profile">Profile</a><span class="muted">/</span><span>Settings</span></div><div class="head"><div><h1>Settings</h1></div></div>
+ <div class="setgrid">
+ <section class="card"><div class="sethead"><h2>Appearance</h2><p class="small muted">Choose light or dark mode for Trumpet on this device.</p></div><div class="seg" role="group" aria-label="Appearance">${seg}</div></section>
+ <section class="card"><div class="sethead"><h2>Sign-in PIN</h2></div>${pin}</section>
+ ${a?`<form id="setf" class="card" style="display:grid;gap:16px"><div class="sethead"><h2>Campus</h2><p class="small muted">Set these up so another campus can use Trumpet. The phone number updates the bar at the top, the start-up reminder and every alert's instructions.</p></div>
+ <label class="f">Campus name<input id="s-campus" name="campus" value="${esc(st.campus)}" required></label>
+ <div class="row"><label class="f">Public Safety phone number<input id="s-ps" name="psPhone" type="tel" value="${esc(st.psPhone)}" required></label><label class="f">Campus extension<input id="s-ext" name="psExt" inputmode="numeric" value="${esc(st.psExt||'')}"></label></div>
+ <label class="sw"><span><b>Show example text in empty fields</b><br><span class="small muted">Turn off to clear sample names and places, such as "e.g. Loehe Hall, 2nd floor", from text boxes across the app.</span></span><input type="checkbox" name="examples" ${st.examples!==false?'checked':''}></label>
+ <div class="acts"><button class="btn dark" type="submit">Save campus settings</button></div></form>
+ <section class="card"><div class="sethead"><h2>Demo data</h2><p class="small muted">Restore the sample people, groups, alert templates and history in this browser.</p></div><div class="acts"><button class="btn" type="button" data-act="reset">Reset demo data</button></div></section>`:''}
+ </div>`;
 }
 
+function renderBar(){const st=S.settings,b=document.getElementById('psbar');if(!b)return;b.innerHTML=`<span>Public Safety:</span><a href="${telOf(st.psPhone)}" aria-label="Call Public Safety at ${esc(st.psPhone)}">${ic('phone')}${esc(st.psPhone)}</a>${(st.psExt||'').trim()?`<span class="ext">(Ext. ${esc(st.psExt)})</span>`:''}`}
 function render(){
+ renderBar();
  const r=document.getElementById('root');
  if(!me()){r.innerHTML=vLogin();icons();return}
  const h=(location.hash||'#send').slice(1);route=h||'send';
- if(!canAll()&&route!=='alerts'&&route!=='profile'){location.replace('#alerts');route='alerts'}
+ if(!canAll()&&route!=='alerts'&&route!=='profile'&&route!=='settings'){location.replace('#alerts');route='alerts'}
  if(canAll()&&route==='alerts')route='history';
  if(route==='alerts'){r.innerHTML=vShell(vInbox());icons();return}
  let v;
@@ -624,6 +654,13 @@ const layer=document.getElementById('layer');
 function modal(html,cls=''){layer.innerHTML=`<div class="scrim" data-act="scrim"><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;icons()}
 const close=()=>{layer.innerHTML=''};
 function phone(title,body,sms,ts){const d=new Date(ts);return `<div class="phone"><div class="screen"><div class="clock">${d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'')}</div><div class="date">${d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}</div><div class="note"><div class="ap"><img src="icons/icon-192.png" alt="" width="16" height="16">TRUMPET · now</div><b>${esc(title)}</b><br>${esc(body)}</div>${sms?`<div class="note sms"><div class="ap">${ic('message-square-text')}MESSAGES · now</div>${esc(sms)}</div>`:''}</div></div>`}
+function signedIn(){const m=me();S.pinFails=0;ui.pw=false;if(m&&m.pin)S.pinUser=m.id}
+function pinForm(mode){
+ const t={new:'Create a PIN',change:'Change your PIN',reset:'Reset your PIN'}[mode];
+ const f=(id,l,extra='')=>`<label class="f">${l}<input id="${id}" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required ${extra}></label>`;
+ modal(`<h2>${t}</h2><form id="pinform" data-mode="${mode}" style="display:grid;gap:16px">${mode==='change'?f('pin-cur','Current PIN'):''}${mode==='reset'?'<label class="f">Account password<input id="pin-pw" type="password" autocomplete="current-password" required></label><p class="small muted">Use this if you forgot your PIN.</p>':''}${f('pin-a',mode==='new'?'New 4-digit PIN':'New PIN')}${f('pin-b','Enter it again')}<p id="pinferr" class="err" role="alert"></p><p class="small muted">Avoid easy PINs like 1111 or 1234. Your password will still work.</p><div class="mrow"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn dark" type="submit">Save PIN</button></div></form>`);
+ setTimeout(()=>document.querySelector('#pinform input')?.focus(),30);
+}
 function confirmSend(){
  const t=tpl(comp.id),c=comp,list=resolve(c.aud),cn=counts(list,c.ch),stu=false;
  modal(`<div style="display:flex;gap:16px;align-items:center"><span class="bigico s-${t.sev}" style="width:56px;height:56px">${ic(t.icon)}</span><div><h2>${stu?'Submit':'Send'} ${esc(t.name)}?</h2><p class="muted small" style="margin-top:4px">To ${esc(audLabel(c.aud))} · ${list.length} people</p></div></div>
@@ -656,7 +693,7 @@ function groupForm(g){
 }
 function groupBody(){
  const g=gEdit,q=g.q.toLowerCase(),list=S.people.filter(p=>!q||p.name.toLowerCase().includes(q)||p.dept.toLowerCase().includes(q)).slice(0,80);
- const html=`<h2>${g.id?'Edit group':'New group'}</h2><div class="row"><label class="f">Group name<input id="g-name" data-g="name" value="${esc(g.name)}" placeholder="e.g. Kramer Chapel staff"></label><label class="f">Description<input id="g-desc" data-g="desc" value="${esc(g.desc)}"></label></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${g.members.length} members</b><input id="g-q" data-g="q" value="${esc(g.q)}" placeholder="Filter by name or department" style="max-width:280px"></div><div class="list">${list.map(p=>`<label class="chk"><input type="checkbox" data-gm="${p.id}" ${g.members.includes(p.id)?'checked':''}><span>${esc(p.name)} <span class="small muted">· ${esc(p.dept)}</span></span></label>`).join('')}</div><div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn dark" data-act="savegroup" ${g.name.trim()?'':'disabled'}>Save group</button></div>`;
+ const html=`<h2>${g.id?'Edit group':'New group'}</h2><div class="row"><label class="f">Group name<input id="g-name" data-g="name" value="${esc(g.name)}" ${ph('e.g. Kramer Chapel staff')}></label><label class="f">Description<input id="g-desc" data-g="desc" value="${esc(g.desc)}"></label></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${g.members.length} members</b><input id="g-q" data-g="q" value="${esc(g.q)}" placeholder="Filter by name or department" style="max-width:280px"></div><div class="list">${list.map(p=>`<label class="chk"><input type="checkbox" data-gm="${p.id}" ${g.members.includes(p.id)?'checked':''}><span>${esc(p.name)} <span class="small muted">· ${esc(p.dept)}</span></span></label>`).join('')}</div><div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn dark" data-act="savegroup" ${g.name.trim()?'':'disabled'}>Save group</button></div>`;
  const box=layer.querySelector('.modal');if(box)keepFocus(()=>{box.innerHTML=html;icons()});else modal(html,'wide');
 }
 
@@ -666,9 +703,13 @@ document.addEventListener('click',e=>{
  if(a==='scrim'){if(e.target===el)close();return}
  const c=comp;
  switch(a){
- case 'as':S.me=el.dataset.id;save();location.hash='send';render();break;
+ case 'as':S.me=el.dataset.id;signedIn();save();location.hash='send';render();break;
  case 'theme':{try{v==='auto'?localStorage.removeItem('trumpet-theme'):localStorage.setItem('trumpet-theme',v)}catch(x){}v==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',v);render();break}
- case 'signout':S.me=null;save();comp=null;render();break;
+ case 'usepw':ui.pw=true;render();break;
+ case 'usepin':ui.pw=false;render();break;
+ case 'pin':pinForm(v);break;
+ case 'pinoff':{const m=me();delete m.pin;if(S.pinUser===m.id)S.pinUser=null;save();render();toast('PIN turned off. Sign in with your password.');break}
+ case 'signout':S.me=null;ui.pw=false;save();comp=null;render();break;
  case 'audall':c.aud.all=true;render();break;
  case 'audpick':c.aud.all=false;render();break;
  case 'tdep':{const i=c.aud.depts.indexOf(v);i<0?c.aud.depts.push(v):c.aud.depts.splice(i,1);render();break}
@@ -722,9 +763,17 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
- if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;save();location.hash='send';render()}else document.getElementById('lerr').style.display='block'}
+ if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;signedIn();save();location.hash='send';render()}else document.getElementById('lerr').style.display='block'}
  if(f.id==='proff'){const d=new FormData(f),m=me();m.name=String(d.get('name')).trim()||m.name;m.email=String(d.get('email')).trim()||m.email;m.phone=String(d.get('phone')).trim();if(isAdmin())m.dept=d.get('dept');m.push=d.get('push')==='on';m.desktop=d.get('desktop')==='on';m.prefs.sms=d.get('sms')==='on';m.prefs.voice=d.get('voice')==='on';m.voice=!!m.phone;save();render();toast('Profile saved')}
- if(f.id==='setf'){const d=new FormData(f);S.settings.campus=String(d.get('campus')).trim();S.settings.psPhone=String(d.get('psPhone')).trim();save();render();toast('Settings saved')}
+ if(f.id==='setf'){const d=new FormData(f),phn=String(d.get('psPhone')).trim();if(phn.replace(/\D/g,'').length<7){toast('Enter a full Public Safety phone number');return}S.settings.campus=String(d.get('campus')).trim()||S.settings.campus;S.settings.psPhone=phn;S.settings.psExt=String(d.get('psExt')).replace(/\D/g,'');S.settings.examples=d.get('examples')==='on';save();render();toast('Campus settings saved')}
+ if(f.id==='pinlogin'){const p=S.people.find(x=>x.id===S.pinUser),v=document.getElementById('lpin').value,er=document.getElementById('pinerr');if(p&&p.pin===pinHash(p.id,v)){S.me=p.id;signedIn();save();location.hash='send';render()}else{S.pinFails=(S.pinFails||0)+1;save();if(S.pinFails>=5){S.pinFails=0;ui.pw=true;save();render();toast('Too many tries. Sign in with your password.')}else{er.textContent='That PIN is not right. '+(5-S.pinFails)+' tries left.';document.getElementById('lpin').value='';document.getElementById('lpin').focus()}}}
+ if(f.id==='pinform'){const m=me(),mode=f.dataset.mode,g=id=>document.getElementById(id)?.value||'',er=document.getElementById('pinferr'),a=g('pin-a'),b=g('pin-b');
+  if(mode==='change'&&m.pin!==pinHash(m.id,g('pin-cur'))){er.textContent='Your current PIN is not right.';return}
+  if(mode==='reset'&&!g('pin-pw')){er.textContent='Enter your account password.';return}
+  if(!/^\d{4}$/.test(a)){er.textContent='Your PIN must be exactly 4 digits.';return}
+  if(weakPin(a)){er.textContent='Choose a PIN that is harder to guess.';return}
+  if(a!==b){er.textContent='The two PINs do not match.';return}
+  m.pin=pinHash(m.id,a);S.pinUser=m.id;S.pinFails=0;save();close();render();toast(mode==='new'?'PIN created. Use it next time you sign in.':'PIN updated')}
  if(f.id==='depf'){const n=document.getElementById('newdep').value.trim();if(n&&!S.depts.includes(n)){S.depts.push(n);save();render();toast('Department added')}}
  if(f.id==='addf'){const d=new FormData(f);const p={id:'u'+Date.now(),name:String(d.get('name')).trim(),email:String(d.get('email')).trim().toLowerCase(),phone:String(d.get('phone')).trim(),dept:d.get('dept'),role:d.get('role'),title:'',push:false,desktop:false,prefs:{sms:true,push:true,email:true,desktop:true,voice:true}};p.voice=!!p.phone;S.people.unshift(p);save();close();render();toast(p.name+' added')}
 });
@@ -733,7 +782,7 @@ window.addEventListener('hashchange',()=>{close();render();window.scrollTo(0,0)}
 if(!window.lucide){const s=document.querySelector('script[src*=lucide]');s&&s.addEventListener('load',icons)}
 render();
 /* start-up safety notice, shown each time the app is opened */
-function showNotice(){const n=document.getElementById('notice');n.innerHTML=`<div class="notice"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="nt"><div class="big"><span class="bigico">${ic('phone-call')}</span><h2 id="nt">In an emergency, call first</h2></div><ol><li><b>Serious emergency, or anyone in danger?</b> Call <a href="tel:911">911</a> first.</li><li><b>Then contact Public Safety</b> at <a href="tel:+12604522110">260-452-2110</a> (ext. 2110 from a campus phone), before you create an alert in Trumpet.</li></ol><p class="small muted">Trumpet tells the campus what is happening. It does not replace a call to 911 or Public Safety.</p><button class="btn dark ok" id="noticeok" type="button">Ok</button></div></div>`;icons();const b=document.getElementById('noticeok');b.addEventListener('click',()=>{n.innerHTML='';try{sessionStorage.setItem('trumpet-notice','1')}catch(e){}});b.focus()}
+function showNotice(){const n=document.getElementById('notice');n.innerHTML=`<div class="notice"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="nt"><div class="big"><span class="bigico">${ic('phone-call')}</span><h2 id="nt">In an emergency, call first</h2></div><ol><li><b>Serious emergency, or anyone in danger?</b> Call <a href="tel:911">911</a> first.</li><li><b>Then contact Public Safety</b> at <a href="${telOf(S.settings.psPhone)}">${esc(S.settings.psPhone)}</a>${(S.settings.psExt||'').trim()?` (ext. ${esc(S.settings.psExt)} from a campus phone)`:''}, before you create an alert in Trumpet.</li></ol><p class="small muted">Trumpet tells the campus what is happening. It does not replace a call to 911 or Public Safety.</p><button class="btn dark ok" id="noticeok" type="button">Ok</button></div></div>`;icons();const b=document.getElementById('noticeok');b.addEventListener('click',()=>{n.innerHTML='';try{sessionStorage.setItem('trumpet-notice','1')}catch(e){}});b.focus()}
 {let seen=false;try{seen=sessionStorage.getItem('trumpet-notice')==='1'}catch(e){}if(!seen)showNotice()}
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 }
