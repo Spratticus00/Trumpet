@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <title>Trumpet</title>
+<script>try{var t=localStorage.getItem("trumpet-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="claude:search" content="Trumpet is a working prototype of a campus emergency notification app. Public Safety and IT staff sign in, pick one of sixteen alert types, choose recipients and channels such as text, push, email, desktop pop-up and voice call, and send with one tap and a confirmation. It also manages people, departments, custom groups, editable alert templates with response instructions, and an alert history. It looks like a mass notification or emergency alert system.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -64,8 +65,8 @@ label.f{display:grid;gap:8px;font-size:14px;font-weight:500;color:var(--mute)}
 .small{font-size:14px}
 /* sign in */
 .login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100%}
-.lpic{background:var(--rail);color:#fff;padding:calc(clamp(32px,5vw,64px) + env(safe-area-inset-top,0px)) clamp(32px,5vw,64px) clamp(32px,5vw,64px);display:grid;align-content:space-between;gap:32px}
-.applogo{width:clamp(128px,18vw,200px);height:auto;border-radius:22.5%;box-shadow:0 8px 16px rgba(0,0,0,.35),0 24px 48px rgba(0,0,0,.35)}
+.lpic{background:var(--rail);color:#fff;padding:calc(clamp(32px,5vw,64px) + env(safe-area-inset-top,0px)) clamp(32px,5vw,64px) clamp(32px,5vw,64px);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:32px}
+.applogo{justify-self:center;align-self:center;width:clamp(128px,18vw,200px);height:auto;border-radius:22.5%;box-shadow:0 8px 16px rgba(0,0,0,.35),0 24px 48px rgba(0,0,0,.35)}
 .lpic h1{font-size:clamp(44px,6vw,76px);color:#fff}
 .lpic p{color:var(--railtx);max-width:34em}
 .lform{padding:clamp(24px,5vw,64px);display:grid;align-content:center}
@@ -133,7 +134,8 @@ main{padding:calc(clamp(24px,3vw,40px) + env(safe-area-inset-top,0px)) max(3vw,1
 .tog.on .box .lucide{width:16px;height:16px}
 /* segmented control: r12 p4 -> r8 */
 .seg{display:inline-flex;border:1px solid var(--line);background:var(--tint);border-radius:var(--r12);padding:4px;gap:4px;flex-wrap:wrap}
-.seg button{border:0;background:transparent;border-radius:var(--r8);min-height:36px;padding:0 16px;font-weight:600;cursor:pointer}
+.seg button{border:0;background:transparent;border-radius:var(--r8);min-height:36px;padding:0 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.seg button .lucide{width:16px;height:16px}
 .seg button.on{background:var(--rail);color:#fff;box-shadow:var(--e1)}
 .picks{display:flex;flex-wrap:wrap;gap:8px}
 .pick{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:36px;padding:0 12px;cursor:pointer;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
@@ -432,6 +434,7 @@ function counts(list,chs){const o={};CH.forEach(([k])=>{if(chs[k])o[k]=list.filt
 function audLabel(a){if(a.all)return 'Everyone';const parts=[...a.depts,...a.groups.map(g=>S.groups.find(x=>x.id===g)?.name).filter(Boolean),...a.users.map(u=>S.people.find(p=>p.id===u)?.name).filter(Boolean)];return parts.join(', ')||'No one'}
 
 let route='send',comp=null,preAud=null,ui={q:'',dept:'',role:'',addq:''};
+const theme=()=>document.documentElement.getAttribute('data-theme')||'auto';
 const icons=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
@@ -545,7 +548,8 @@ function vProfile(){
  <label class="sw"><span><b>Push notifications</b><br><span class="small muted">Trumpet is installed on my phone</span></span><input type="checkbox" name="push" ${m.push?'checked':''}></label>
  <label class="sw"><span><b>Email</b><br><span class="small muted">Always on for your campus email</span></span><input type="checkbox" checked disabled></label>
  <label class="sw"><span><b>Desktop pop-ups</b><br><span class="small muted">On campus computers I sign in to</span></span><input type="checkbox" name="desktop" ${m.desktop?'checked':''}></label>
- <label class="sw"><span><b>Voice calls</b><br><span class="small muted">A recorded call to your mobile</span></span><input type="checkbox" name="voice" ${m.prefs.voice!==false?'checked':''}></label></section></form>`;
+ <label class="sw"><span><b>Voice calls</b><br><span class="small muted">A recorded call to your mobile</span></span><input type="checkbox" name="voice" ${m.prefs.voice!==false?'checked':''}></label></section></form>
+ <section class="card" style="margin-top:24px"><div style="display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between"><div><h2>Appearance</h2><p class="small muted" style="margin-top:4px">Choose light or dark mode for Trumpet on this device.</p></div><div class="seg" role="group" aria-label="Appearance">${[['auto','Match device','monitor-smartphone'],['light','Light','sun'],['dark','Dark','moon']].map(([k,l,i])=>`<button type="button" data-act="theme" data-v="${k}" class="${theme()===k?'on':''}" aria-pressed="${theme()===k}">${ic(i)}${l}</button>`).join('')}</div></div></section>`;
 }
 
 /* settings */
@@ -617,6 +621,7 @@ document.addEventListener('click',e=>{
  const c=comp;
  switch(a){
  case 'as':S.me=el.dataset.id;save();location.hash='send';render();break;
+ case 'theme':{try{v==='auto'?localStorage.removeItem('trumpet-theme'):localStorage.setItem('trumpet-theme',v)}catch(x){}v==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',v);render();break}
  case 'signout':S.me=null;save();comp=null;render();break;
  case 'audall':c.aud.all=true;render();break;
  case 'audpick':c.aud.all=false;render();break;
