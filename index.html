@@ -199,6 +199,10 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .h{border:1px solid var(--line);border-radius:var(--r16);margin-bottom:12px;background:var(--surface);box-shadow:var(--e1)}
 .h summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px;cursor:pointer;list-style:none}
 .h summary::-webkit-details-marker{display:none}
+.h.lv-crit{border-color:color-mix(in srgb,var(--crit) 40%,var(--line))}
+.h.lv-urg{border-color:color-mix(in srgb,var(--urg) 40%,var(--line))}
+.h.lv-adv{border-color:color-mix(in srgb,var(--adv) 45%,var(--line))}
+.h.lv-info{border-color:color-mix(in srgb,var(--info) 40%,var(--line))}
 .h{scroll-margin-top:calc(var(--pb) + 12px)}
 .h .bigico{width:40px;height:40px;border-radius:var(--r8)}
 .h .bigico .lucide{width:20px;height:20px}
@@ -587,7 +591,7 @@ function vGroups(){
 function vHistory(){
  const hs=S.history.slice().sort((a,b)=>b.t-a.t),a=isAdmin();
  return `<div class="head"><div><h1>Alert history</h1><p class="muted">Every alert sent, with delivery and safety check-ins.</p></div></div>
- ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h" name="alerts" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
+ ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h lv-${t.sev}" name="alerts" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
  <div class="body"><p class="msg">${esc(camp(h.det))}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span><span style="color:var(--redink)">Need help: <b>${h.acks.help}</b></span></div>`:''}
  ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
 }
@@ -598,7 +602,7 @@ function vInbox(){
  const m=me(),hs=S.history.filter(gotIt).sort((a,b)=>b.t-a.t);
  const miss=!m.phone?`<div class="banner"><span>${ic('triangle-alert')} Add your mobile number so you can receive text and voice alerts.</span><a class="btn sm" href="#profile">Update profile</a></div>`:'';
  return `${miss}<div class="head"><div><h1>Alerts</h1><p class="muted">Emergency alerts sent to you by Public Safety and IT. Open one to see what to do.</p></div></div>
- ${hs.map((h,i)=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell',steps:[]};return `<details class="h" name="alerts" ${i===0?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.loc||'Campus')}</span></span><span class="t">${esc(fmt(h.t))}</span></summary><div class="body"><p class="msg">${esc(camp(h.det))}</p>${t.steps?stepsHtml(t):''}</div></details>`}).join('')||'<div class="card"><p class="muted">No alerts have been sent to you. When Public Safety or IT sends one, it will appear here.</p></div>'}`;
+ ${hs.map((h,i)=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell',steps:[]};return `<details class="h lv-${t.sev}" name="alerts" ${i===0?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.loc||'Campus')}</span></span><span class="t">${esc(fmt(h.t))}</span></summary><div class="body"><p class="msg">${esc(camp(h.det))}</p>${t.steps?stepsHtml(t):''}</div></details>`}).join('')||'<div class="card"><p class="muted">No alerts have been sent to you. When Public Safety or IT sends one, it will appear here.</p></div>'}`;
 }
 
 /* profile */
