@@ -315,6 +315,11 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .rdone{background:var(--surface);border:1px solid var(--line);border-radius:var(--r12);padding:12px 16px}
 .rdone summary{cursor:pointer;font-weight:600}
 .rdone ul{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--mute)}
+.incoming.s-end{background:#1f2a33}
+.pulse.still{animation:none}
+.endinfo{display:grid;gap:8px}
+.endnote{display:grid;gap:4px;padding:12px 16px;border-radius:var(--r12);background:var(--tint);border:1px solid var(--line)}
+.endchip{background:var(--tint);color:var(--mute);border:1px solid var(--line)}
 .deact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:600px){.ahd{grid-template-columns:auto minmax(0,1fr)}.rbtn{grid-column:1/-1}.arow{grid-template-columns:minmax(0,1fr)}.aacts{justify-content:flex-start}.aht h2{font-size:19px}.active{max-height:48svh;padding:12px}.astats b{font-size:18px}}
 label.f:has(.pinbox){justify-items:center;text-align:center}
@@ -707,7 +712,7 @@ function vHistory(){
  return `<div class="head"><div><h1>Alert history</h1><p class="muted">Every alert sent, with delivery and safety check-ins.</p></div></div>
  ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h lv-${t.sev}" name="alerts" ${h.status==='pending'||ui.openH===h.id?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.active&&h.status==='sent'?' <span class="chip s-crit livechip"><span class="live"></span>Active</span>':''}${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
  <div class="body"><p class="msg">${esc(camp(h.det))}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span>${h.acks.help?`<button class="needbtn" data-act="helps" data-v="${h.id}">${ic('life-buoy')}Need help: <b>${h.acks.help}</b>${(h.helps||[]).some(r=>!r.done)?' · open':''}</button>`:'<span>Need help: <b>0</b></span>'}</div>`:''}
- ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}${h.status==='sent'?(h.active?`<div class="deact"><button class="btn red" data-act="deact" data-v="${h.id}">${ic('circle-stop')}Deactivate Alert</button><span class="small muted">Removes it from the Active Alert panel on Home.</span></div>`:h.endedAt?`<p class="small muted deact">Deactivated ${esc(fmt(h.endedAt))} by ${esc(h.endedBy||'')}</p>`:''):''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
+ ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}${h.status==='sent'?(h.active?`<div class="deact"><button class="btn red" data-act="deact" data-v="${h.id}">${ic('circle-stop')}Deactivate Alert</button><span class="small muted">Removes it from the Active Alert panel on Home.</span></div>`:h.endedAt?`<div class="deact endinfo"><p class="small"><b>Deactivated ${esc(fmt(h.endedAt))}</b> by ${esc(h.endedBy||'')}</p>${h.end?`<p class="small muted">Update sent to ${esc(h.end.scope.toLowerCase())} (${h.end.total}): ${Object.entries(h.end.counts).map(([k,v])=>esc(CH.find(c=>c[0]===k)[1].toLowerCase())+' '+v).join(', ')}</p><p class="msg">${esc(h.end.msg)}</p>`:''}</div>`:''):''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
 }
 
 /* alerts received, for people who cannot send */
@@ -716,7 +721,7 @@ function vInbox(){
  const m=me(),hs=S.history.filter(gotIt).sort((a,b)=>b.t-a.t);
  const miss=!m.phone?`<div class="banner"><span>${ic('triangle-alert')} Add your mobile number so you can receive text and voice alerts.</span><a class="btn sm" href="#profile">Update profile</a></div>`:'';
  return `${miss}<div class="head"><div><h1>Alerts</h1><p class="muted">Emergency alerts sent to you by Public Safety and IT. Open one to see what to do.</p></div></div>
- ${hs.map((h,i)=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell',steps:[]};return `<details class="h lv-${t.sev}" name="alerts" ${i===0?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.loc||'Campus')}</span></span><span class="t">${esc(fmt(h.t))}</span></summary><div class="body"><p class="msg">${esc(camp(h.det))}</p>${t.steps?stepsHtml(t):''}</div></details>`}).join('')||'<div class="card"><p class="muted">No alerts have been sent to you. When Public Safety or IT sends one, it will appear here.</p></div>'}`;
+ ${hs.map((h,i)=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell',steps:[]};return `<details class="h lv-${t.sev}" name="alerts" ${i===0?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.active?' <span class="chip s-crit livechip"><span class="live"></span>Active</span>':h.end?' <span class="chip endchip">Ended</span>':''}<br><span class="small muted">${esc(h.loc||'Campus')}</span></span><span class="t">${esc(fmt(h.t))}</span></summary><div class="body">${h.end&&(!h.end.ids||h.end.ids.includes(m.id))?`<div class="endnote"><b>Update · ${esc(fmt(h.end.t))}</b><p>${esc(h.end.msg.replace(/^TRUMPET UPDATE:\s*/,''))}</p></div>`:''}<p class="msg">${esc(camp(h.det))}</p>${t.steps?stepsHtml(t):''}</div></details>`}).join('')||'<div class="card"><p class="muted">No alerts have been sent to you. When Public Safety or IT sends one, it will appear here.</p></div>'}`;
 }
 
 /* profile */
@@ -816,6 +821,30 @@ function openHelps(id){
  <button class="btn sm ${r.done?'':'dark'}" data-act="hdone" data-v="${h.id}" data-k="${r.id}">${r.done?'Mark as not handled':ic('check')+'Mark as handled'}</button></article>`).join(''):'<p class="muted">No one has asked for help on this alert.</p>';
  sheet('Help requests',`${esc(h.title)} · ${esc(fmt(h.t))} · ${open} still need${open===1?'s':''} help`,body);
 }
+/* ending an alert: a sober update to everyone it reached, on the same channels */
+function recips(h){if(h.comp&&h.comp.aud)return resolve(h.comp.aud);if(h.aud==='Everyone')return S.people.slice();const ds=h.aud.split(', ');return S.people.filter(p=>ds.includes(p.dept))}
+function endText(h){return `TRUMPET UPDATE: The ${h.title} alert${h.loc?' for '+h.loc:''} has ended. Public Safety has handled the situation and it is no longer a threat. Follow any further instructions from Public Safety. Questions: ${S.settings.psPhone}.`}
+function endForm(h){
+ const open=(h.helps||[]).filter(r=>!r.done).length,ch=Object.keys(h.counts||{}),a=recips(h).length,all=S.people.length,sc=ui.endScope||'alert';
+ modal(`<h2>Deactivate ${esc(h.title)}?</h2><p class="muted">This ends the alert, takes it off the Active Alert panel on Home, and sends the update below.</p>
+ ${open?`<p class="callout">${ic('triangle-alert')}<span>${open} ${open===1?'person is':'people are'} still waiting for help.</span></p>`:''}
+ <div style="display:grid;gap:8px"><b>Send the update to</b><div class="seg" role="group"><button type="button" data-act="endscope" data-v="alert" class="${sc==='alert'?'on':''}">Everyone who got the alert (${a})</button><button type="button" data-act="endscope" data-v="all" class="${sc==='all'?'on':''}">Everyone on campus (${all})</button></div></div>
+ <p class="small muted">Sent by ${ch.map(k=>esc(CH.find(c=>c[0]===k)[1].toLowerCase())).join(', ')}, the same ways as the alert.</p>
+ <label class="f">Update message<textarea id="endmsg" rows="5">${esc(ui.endMsg??endText(h))}</textarea></label>
+ <div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="deact2" data-v="${h.id}">${ic('circle-stop')}Deactivate and send update</button></div>`);
+}
+function deliverEnd(h){
+ const e=h.end,short=e.msg.replace(/^TRUMPET UPDATE:\s*/,'');
+ modal(`<h2 id="dh">Sending update…</h2><div class="done"><div class="bars">${Object.entries(e.counts).map(([k,v])=>`<div class="bar"><span>${esc(CH.find(x=>x[0]===k)[1])}</span><span class="track"><span class="fill" data-w="${v?100:0}"></span></span><b data-n="${v}">0</b></div>`).join('')}<p class="small muted" id="dnote">Sending to ${e.total} people.</p></div>${phone('Alert ended: '+h.title,short,e.counts.sms!==undefined?e.msg:'',e.t)}</div><div class="mrow"><button class="btn dark" data-act="enddone" data-v="${h.id}">Done</button></div>`,'wide');
+ requestAnimationFrame(()=>{document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%')});
+ const nums=[...document.querySelectorAll('[data-n]')],t0=performance.now();
+ const tick=now=>{const k=Math.min(1,(now-t0)/1400);nums.forEach(n=>n.textContent=Math.round(n.dataset.n*k));if(k<1)requestAnimationFrame(tick);else{const dh=document.getElementById('dh');if(dh)dh.textContent='Update sent';const dn=document.getElementById('dnote');if(dn)dn.textContent=h.title+' has ended. Update delivered at '+new Date(e.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.'}};
+ requestAnimationFrame(tick);
+}
+function endPopup(h){
+ const t=tpl(h.tpl)||{icon:'bell'};
+ layer.innerHTML=`<div class="incoming s-end" role="alertdialog" aria-modal="true"><div class="inbox"><span class="pulse still">${ic('circle-stop')}</span><p style="font-weight:600;opacity:.9">TRUMPET UPDATE · ALERT ENDED</p><h1>${esc(h.title)} alert has ended</h1><p style="font-size:19px">${esc(h.end.msg.replace(/^TRUMPET UPDATE:\s*/,''))}</p><div class="acts"><button class="btn w" data-act="close">Ok</button></div><p class="small" style="opacity:.8">This is how the update looks to people who receive it.</p></div></div>`;icons();
+}
 function confirmSend(){
  const t=tpl(comp.id),c=comp,list=resolve(c.aud),cn=counts(list,c.ch),stu=false;
  modal(`<div style="display:flex;gap:16px;align-items:center"><span class="bigico s-${t.sev}" style="width:56px;height:56px">${ic(t.icon)}</span><div><h2>${stu?'Submit':'Send'} ${esc(t.name)}?</h2><p class="muted small" style="margin-top:4px">To ${esc(audLabel(c.aud))} · ${list.length} people</p></div></div>
@@ -885,8 +914,11 @@ document.addEventListener('click',e=>{
  case 'helps':openHelps(v);break;
  case 'responder':openResponder(v);break;
  case 'hdone2':{const h=S.history.find(x=>x.id===v),r=h&&h.helps.find(x=>x.id===el.dataset.k);if(r){r.done=true;save();refreshLive();toast('Marked as handled')}break}
- case 'deact':{const h=S.history.find(x=>x.id===v);const open=(h.helps||[]).filter(r=>!r.done).length;modal(`<h2>Deactivate ${esc(h.title)}?</h2><p class="muted">It will come off the Active Alert panel on Home. The alert and its help requests stay in History.</p>${open?`<p class="callout">${ic('triangle-alert')}<span>${open} ${open===1?'person is':'people are'} still waiting for help.</span></p>`:''}<div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="deact2" data-v="${h.id}">Deactivate Alert</button></div>`);break}
- case 'deact2':{const h=S.history.find(x=>x.id===v);h.active=false;h.endedAt=Date.now();h.endedBy=me().name;save();close();ui.openH=h.id;render();ui.openH=null;toast(h.title+' deactivated');break}
+ case 'deact':{ui.endScope='alert';ui.endMsg=null;endForm(S.history.find(x=>x.id===v));break}
+ case 'endscope':{ui.endScope=v;ui.endMsg=document.getElementById('endmsg')?.value;endForm(S.history.find(x=>x.id===el.closest('.modal').querySelector('[data-act=deact2]').dataset.v));break}
+ case 'deact2':{const h=S.history.find(x=>x.id===v),msg=(document.getElementById('endmsg')?.value||'').trim()||endText(h),list=ui.endScope==='all'?S.people.slice():recips(h),cn={};Object.keys(h.counts||{}).forEach(k=>cn[k]=list.filter(p=>reach(p,k)).length);
+  h.active=false;h.endedAt=Date.now();h.endedBy=me().name;h.end={t:h.endedAt,msg,counts:cn,total:list.length,scope:ui.endScope==='all'?'Everyone on campus':'Everyone who got the alert',ids:list.map(p=>p.id)};save();ui.endMsg=null;deliverEnd(h);break}
+ case 'enddone':{const h=S.history.find(x=>x.id===v);close();ui.openH=h.id;render();ui.openH=null;toast(h.title+' deactivated');if(h.end&&h.end.ids.includes(S.me))setTimeout(()=>endPopup(h),250);break}
  case 'hdone':{const h=S.history.find(x=>x.id===v),r=h&&h.helps.find(x=>x.id===el.dataset.k);if(r){r.done=!r.done;save();render();openHelps(v)}break}
  case 'ack':{const h=S.history.find(x=>x.id===v);if(h&&el.dataset.k){h.acks[el.dataset.k]++;save();toast(el.dataset.k==='safe'?'Marked safe. Thank you.':'Public Safety has been notified that you need help.')}close();render();break}
  case 'test':{const h={id:'test',t:Date.now(),comp:{id:'general',loc:'your devices',det:'This is a test of Trumpet. No action is needed.',pushTitle:'Test alert',pushBody:'{details}',sms:'',ch:{},aud:{all:true,depts:[],groups:[],users:[]}},acks:{safe:0,help:0}};incoming(h);break}
