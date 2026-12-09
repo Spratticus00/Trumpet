@@ -241,6 +241,27 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .inbox h1{font-size:clamp(32px,6vw,56px);color:#fff}
 .inbox .btn{border-color:#fff;background:transparent;color:#fff;min-height:56px;font-size:17px;box-shadow:none}
 .inbox .btn.w{background:#fff;color:#111}
+.inbox label.hl{color:#fff;font-size:15px}
+.inbox input,.inbox textarea{background:#fff;color:#111;border-color:transparent}
+.inbox .pick{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
+.inbox .pick:hover{background:rgba(255,255,255,.14)}
+.sheet{position:fixed;left:0;right:0;bottom:0;top:var(--pb);z-index:65;background:var(--canvas);overflow:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.shead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--e1)}
+.shead>div{display:grid;gap:4px;padding-top:8px}
+.xbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:var(--e1);color:var(--ink)}
+.xbtn:hover{background:var(--tint)}
+.sbody{width:min(760px,100%);margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+.sbody .steps li{font-size:17px}
+.hreq{background:var(--surface);border:1px solid color-mix(in srgb,var(--crit) 40%,var(--line));border-radius:var(--r16);padding:16px;display:grid;gap:12px;box-shadow:var(--e1)}
+.hreq.done{border-color:var(--line);opacity:.75}
+.hrtop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.hreq dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}
+.hreq dt{color:var(--mute);font-size:14px;font-weight:600}
+.hreq dd{margin:0}
+.hreq>.btn{justify-self:start}
+.needbtn{display:inline-flex;align-items:center;gap:4px;border:1px solid color-mix(in srgb,var(--crit) 45%,var(--line));background:color-mix(in srgb,var(--crit) 8%,var(--surface));color:var(--redink);border-radius:999px;min-height:36px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer}
+.needbtn .lucide{width:16px;height:16px}
+@media(max-width:600px){.hrtop{grid-template-columns:auto minmax(0,1fr)}.hrtop>.btn,.hrtop>.small{grid-column:1/-1;justify-self:start}}
 .pulse{width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;animation:pl 1.4s infinite}
 .pulse .lucide{width:40px;height:40px}
 @keyframes pl{0%{box-shadow:0 0 0 0 rgba(255,255,255,.5)}100%{box-shadow:0 0 0 24px rgba(255,255,255,0)}}
@@ -457,14 +478,24 @@ function seedMore(P,G){
   const label=r.aud.all?'Everyone':r.aud.groups.map(g=>G.find(x=>x.id===g)?.name).join(', ');
   return {id:r.id,t:r.t,tpl:r.tpl,title:t.name,by:r.by,aud:label,loc:r.loc,det:r.det,counts,total:list.length,status:'sent',acks:{safe:t.sev==='crit'?Math.round(list.length*.7):0,help:r.tpl==='fire'?1:0},comp:{id:r.tpl,aud:r.aud}}});
 }
+/* sample help requests on past alerts */
+function seedHelps(H,P){
+ const pick=(f,n)=>P.filter(f)[n]||P[0],now=Date.now();
+ const add=(id,reqs)=>{const h=H.find(x=>x.id===id);if(!h||h.helps)return;h.helps=reqs;h.acks.help=reqs.length};
+ const a=pick(p=>p.dept==='Residential Students'&&p.phone,3),b=pick(p=>p.dept==='Faculty'&&p.phone,5);
+ const t4=H.find(x=>x.id==='h4')?.t||now,t2=H.find(x=>x.id==='h2')?.t||now;
+ add('h4',[{id:'r1',uid:a.id,name:a.name,phone:a.phone,where:'Loehe Hall, 2nd floor, room 214',need:'Smoke in the hallway and my door feels hot. I\'m staying in my room with a towel under the door.',t:t4+4*60e3,done:false}]);
+ add('h2',[{id:'r2',uid:b.id,name:b.name,phone:b.phone,where:'Luther Hall, lower level office',need:'The power is out and it\'s completely dark down here. I use a wheelchair and can\'t get up the stairs on my own.',t:t2+9*60e3,done:true}]);
+}
 /* state */
 const KEY='trumpet-demo-v3';
 let S;
-function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:seedHistory().concat(seedMore(P,G)),mig3:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
+function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:(()=>{const H=seedHistory().concat(seedMore(P,G));seedHelps(H,P);return H})(),mig3:true,mig5:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.people)S=fresh();
 if(!S.mig1){const t=S.tpls.find(x=>x.id==='trauma');if(t&&t.sev==='adv'){t.sev='crit';CH.forEach(([k])=>t.channels[k]=true)}S.mig1=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(S.settings.exLoc===undefined){S.settings.exLoc='Loehe Hall, 2nd floor';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.mig5){seedHelps(S.history,S.people);S.mig5=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig4){const st=S.settings;if(!st.psPhone||/^260[.]452[.]2110$/.test(st.psPhone))st.psPhone='260-452-2110';if(st.psExt===undefined)st.psExt='2110';if(st.examples===undefined)st.examples=true;S.mig4=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig3){const add=seedMore(S.people,S.groups).filter(n=>!S.history.some(h=>h.id===n.id));S.history.push(...add);S.mig3=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig2){const B=JSON.parse(BASE);S.tpls.forEach(t=>{const b=B.find(x=>x.id===t.id);if(b){t.lead=b.lead;t.warn=b.warn;t.steps=b.steps}});S.mig2=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -592,7 +623,7 @@ function vHistory(){
  const hs=S.history.slice().sort((a,b)=>b.t-a.t),a=isAdmin();
  return `<div class="head"><div><h1>Alert history</h1><p class="muted">Every alert sent, with delivery and safety check-ins.</p></div></div>
  ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h lv-${t.sev}" name="alerts" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
- <div class="body"><p class="msg">${esc(camp(h.det))}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span><span style="color:var(--redink)">Need help: <b>${h.acks.help}</b></span></div>`:''}
+ <div class="body"><p class="msg">${esc(camp(h.det))}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span>${h.acks.help?`<button class="needbtn" data-act="helps" data-v="${h.id}">${ic('life-buoy')}Need help: <b>${h.acks.help}</b>${(h.helps||[]).some(r=>!r.done)?' · open':''}</button>`:'<span>Need help: <b>0</b></span>'}</div>`:''}
  ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
 }
 
@@ -668,6 +699,39 @@ function pinForm(mode){
  modal(`<h2>${t}</h2><form id="pinform" data-mode="${mode}" style="display:grid;gap:16px">${mode==='change'?f('pin-cur','Current PIN'):''}${mode==='reset'?'<label class="f">Account password<input id="pin-pw" type="password" autocomplete="current-password" required></label><p class="small muted">Use this if you forgot your PIN.</p>':''}${f('pin-a',mode==='new'?'New 4-digit PIN':'New PIN')}${f('pin-b','Enter it again')}<p id="pinferr" class="err" role="alert"></p><p class="small muted">Avoid easy PINs like 1111 or 1234. Your password will still work.</p><div class="mrow"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn dark" type="submit">Save PIN</button></div></form>`);
  setTimeout(()=>document.querySelector('#pinform input')?.focus(),30);
 }
+function helpForm(){
+ const h=inH,box=layer.querySelector('.inbox');if(!box)return;
+ const quick=['I\'m hurt','Someone else is hurt','I\'m trapped','I can\'t get out on my own','I need medical help'];
+ box.innerHTML=`<span class="pulse">${ic('life-buoy')}</span><h1>Tell Public Safety what you need</h1><p style="font-size:17px">If anyone's life is in danger, call <a href="tel:911" style="color:#fff;font-weight:700">911</a> now. Otherwise, send this and Public Safety will come to you.</p>
+ <form id="helpf" style="display:grid;gap:16px"><label class="f hl">Where are you?<input id="hp-where" autocomplete="off"${ph('e.g. '+(S.settings.exLoc||'Building, floor, room'))}></label>
+ <label class="f hl">What do you need?<textarea id="hp-need" rows="3"></textarea></label>
+ <div class="picks">${quick.map(q=>`<button type="button" class="pick qk" data-act="qk" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+ <div class="acts"><button class="btn w" type="submit">${ic('send')}Send to Public Safety</button><button class="btn" type="button" data-act="helpback">Back</button></div>
+ <p class="small" style="opacity:.85">You can send this even if you leave the boxes empty.</p></form>`;icons();
+ layer.querySelector('.incoming').scrollTop=0;setTimeout(()=>document.getElementById('hp-where')?.focus(),30);
+}
+function sendHelp(){
+ const h=inH,m=me(),where=document.getElementById('hp-where').value.trim(),need=document.getElementById('hp-need').value.trim();
+ const rec=S.history.find(x=>x.id===h?.id);
+ if(rec){rec.helps=rec.helps||[];rec.helps.push({id:'r'+Date.now(),uid:m.id,name:m.name,phone:m.phone,where,need,t:Date.now(),done:false});rec.acks.help=(rec.acks.help||0)+1;save();render()}
+ const box=layer.querySelector('.inbox');
+ box.innerHTML=`<span class="pulse">${ic('check')}</span><h1>Help request sent</h1><p style="font-size:19px">Public Safety has your location and message${m.phone?' and will call you at '+esc(m.phone):''}. Stay where you are if it is safe.</p><p>Need to talk to someone now? Call Public Safety at <a href="${telOf(S.settings.psPhone)}" style="color:#fff;font-weight:700">${esc(S.settings.psPhone)}</a>, or <a href="tel:911" style="color:#fff;font-weight:700">911</a> in a life-threatening emergency.</p><div class="acts"><button class="btn w" data-act="close">Close</button><button class="btn" data-act="instr" data-v="${h.comp.id}">${ic('list-checks')}View instructions</button></div>`;icons();
+}
+/* full-screen sheets: instructions and help requests */
+function sheet(title,sub,body){
+ layer.querySelector('.sheet')?.remove();
+ const d=document.createElement('div');d.className='sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML=`<div class="shead"><div><h2>${title}</h2>${sub?`<p class="small muted">${sub}</p>`:''}</div><button class="xbtn" data-act="xsheet" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sbody">${body}</div>`;
+ layer.appendChild(d);icons();d.querySelector('.xbtn').focus();
+}
+function openInstr(id){const t=tpl(id);if(!t)return;sheet(esc(t.name),`<span class="chip s-${t.sev}">${SEV[t.sev]}</span>`,stepsHtml(t))}
+function openHelps(id){
+ const h=S.history.find(x=>x.id===id);if(!h)return;const L=(h.helps||[]).slice().sort((a,b)=>a.done-b.done||b.t-a.t),open=L.filter(r=>!r.done).length;
+ const body=L.length?L.map(r=>`<article class="hreq ${r.done?'done':''}"><div class="hrtop"><span class="av">${esc(ini(r.name))}</span><div><b>${esc(r.name)}</b><br><span class="small muted">${esc(fmt(r.t))}${r.done?' · handled':''}</span></div>${r.phone?`<a class="btn sm" href="${telOf(r.phone)}">${ic('phone')}${esc(r.phone)}</a>`:'<span class="small muted">No phone on file</span>'}</div>
+ <dl><dt>Where</dt><dd>${r.where?esc(r.where):'<span class="muted">Not given</span>'}</dd><dt>Needs</dt><dd>${r.need?esc(r.need):'<span class="muted">Not given</span>'}</dd></dl>
+ <button class="btn sm ${r.done?'':'dark'}" data-act="hdone" data-v="${h.id}" data-k="${r.id}">${r.done?'Mark as not handled':ic('check')+'Mark as handled'}</button></article>`).join(''):'<p class="muted">No one has asked for help on this alert.</p>';
+ sheet('Help requests',`${esc(h.title)} · ${esc(fmt(h.t))} · ${open} still need${open===1?'s':''} help`,body);
+}
 function confirmSend(){
  const t=tpl(comp.id),c=comp,list=resolve(c.aud),cn=counts(list,c.ch),stu=false;
  modal(`<div style="display:flex;gap:16px;align-items:center"><span class="bigico s-${t.sev}" style="width:56px;height:56px">${ic(t.icon)}</span><div><h2>${stu?'Submit':'Send'} ${esc(t.name)}?</h2><p class="muted small" style="margin-top:4px">To ${esc(audLabel(c.aud))} · ${list.length} people</p></div></div>
@@ -687,9 +751,10 @@ function deliver(h){
  requestAnimationFrame(tick);
  h.acks.safe=Math.round(list.length*.62);save();
 }
+let inH=null;
 function incoming(h){
- const c=h.comp,t=tpl(c.id);
- layer.innerHTML=`<div class="incoming s-${t.sev}" role="alertdialog" aria-modal="true"><div class="inbox"><span class="pulse">${ic(t.icon)}</span><p style="font-weight:600;opacity:.9">TRUMPET ALERT · ${esc(SEV[t.sev].toUpperCase())}</p><h1>${esc(fill(c.pushTitle,c))}</h1><p style="font-size:19px">${esc(fill(c.pushBody,c))}</p><p style="opacity:.9">${esc(t.lead||'')}</p><div class="acts"><button class="btn w" data-act="ack" data-v="${h.id}" data-k="safe">${ic('check')}I'm safe</button><button class="btn" data-act="ack" data-v="${h.id}" data-k="help">${ic('life-buoy')}I need help</button><a class="btn" href="${canAll()?'#alert-'+t.id:'#alerts'}" data-act="ack" data-v="${h.id}" data-k="">View instructions</a></div><p class="small" style="opacity:.8">This is how the desktop pop-up looks to people who receive this alert.</p></div></div>`;icons();
+ const c=h.comp,t=tpl(c.id);inH=h;
+ layer.innerHTML=`<div class="incoming s-${t.sev}" role="alertdialog" aria-modal="true"><div class="inbox"><span class="pulse">${ic(t.icon)}</span><p style="font-weight:600;opacity:.9">TRUMPET ALERT · ${esc(SEV[t.sev].toUpperCase())}</p><h1>${esc(fill(c.pushTitle,c))}</h1><p style="font-size:19px">${esc(fill(c.pushBody,c))}</p><p style="opacity:.9">${esc(t.lead||'')}</p><div class="acts"><button class="btn w" data-act="ack" data-v="${h.id}" data-k="safe">${ic('check')}I'm safe</button><button class="btn" data-act="helpform">${ic('life-buoy')}I need help</button><button class="btn" data-act="instr" data-v="${t.id}">${ic('list-checks')}View instructions</button></div><p class="small" style="opacity:.8">This is how the desktop pop-up looks to people who receive this alert.</p></div></div>`;icons();
 }
 function personForm(){
  modal(`<h2>Add a person</h2><form id="addf" style="display:grid;gap:12px"><label class="f">Full name<input id="a-name" name="name" required></label><label class="f">Campus email<input id="a-email" name="email" type="email" required></label><label class="f">Mobile phone<input id="a-phone" name="phone" type="tel"></label><div class="row"><label class="f">Department<select id="a-dept" name="dept">${S.depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></label><label class="f">Role<select id="a-role" name="role"><option value="student">Student</option><option value="faculty">Faculty</option><option value="staff">Staff</option><option value="ps">Public Safety</option><option value="it">IT</option></select></label></div><div class="mrow"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn dark" type="submit">Add person</button></div></form>`);
@@ -728,6 +793,13 @@ document.addEventListener('click',e=>{
  case 'close':close();break;
  case 'dosend':{const stu=false;const h=record(comp,stu?'pending':'sent');if(stu){close();toast('Sent to Public Safety for approval');comp=null;go('history')}else deliver(h);break}
  case 'finish':{const h=S.history.find(x=>x.id===v);comp=null;close();const mine=h&&resolve(h.comp.aud).some(p=>p.id===S.me);go('history');if(mine)setTimeout(()=>incoming(h),250);break}
+ case 'helpform':helpForm();break;
+ case 'helpback':incoming(inH);break;
+ case 'qk':{const n=document.getElementById('hp-need');if(n){n.value=(n.value.trim()?n.value.trim().replace(/[.]?$/,'. '):'')+v+'.';n.focus()}break}
+ case 'instr':openInstr(v);break;
+ case 'xsheet':layer.querySelector('.sheet')?.remove();break;
+ case 'helps':openHelps(v);break;
+ case 'hdone':{const h=S.history.find(x=>x.id===v),r=h&&h.helps.find(x=>x.id===el.dataset.k);if(r){r.done=!r.done;save();render();openHelps(v)}break}
  case 'ack':{const h=S.history.find(x=>x.id===v);if(h&&el.dataset.k){h.acks[el.dataset.k]++;save();toast(el.dataset.k==='safe'?'Marked safe. Thank you.':'Public Safety has been notified that you need help.')}close();render();break}
  case 'test':{const h={id:'test',t:Date.now(),comp:{id:'general',loc:'your devices',det:'This is a test of Trumpet. No action is needed.',pushTitle:'Test alert',pushBody:'{details}',sms:'',ch:{},aud:{all:true,depts:[],groups:[],users:[]}},acks:{safe:0,help:0}};incoming(h);break}
  case 'approve':{const h=S.history.find(x=>x.id===v);h.status='sent';h.t=Date.now();h.by+=' (approved by '+me().name+')';save();render();deliver(h);break}
@@ -773,6 +845,7 @@ document.addEventListener('submit',e=>{
  if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;signedIn();save();location.hash='send';render()}else document.getElementById('lerr').style.display='block'}
  if(f.id==='proff'){const d=new FormData(f),m=me();m.name=String(d.get('name')).trim()||m.name;m.email=String(d.get('email')).trim()||m.email;m.phone=String(d.get('phone')).trim();if(isAdmin())m.dept=d.get('dept');m.push=d.get('push')==='on';m.desktop=d.get('desktop')==='on';m.prefs.sms=d.get('sms')==='on';m.prefs.voice=d.get('voice')==='on';m.voice=!!m.phone;save();render();toast('Profile saved')}
  if(f.id==='setf'){const d=new FormData(f),phn=String(d.get('psPhone')).trim();if(phn.replace(/\D/g,'').length<7){toast('Enter a full Public Safety phone number');return}S.settings.campus=String(d.get('campus')).trim()||S.settings.campus;S.settings.psPhone=phn;S.settings.psExt=String(d.get('psExt')).replace(/\D/g,'');S.settings.examples=d.get('examples')==='on';S.settings.exLoc=String(d.get('exLoc')||'').trim();save();render();toast('Campus settings saved')}
+ if(f.id==='helpf'){sendHelp();return}
  if(f.id==='pinlogin'){const p=S.people.find(x=>x.id===S.pinUser),v=document.getElementById('lpin').value,er=document.getElementById('pinerr');if(p&&p.pin===pinHash(p.id,v)){S.me=p.id;signedIn();save();location.hash='send';render()}else{S.pinFails=(S.pinFails||0)+1;save();if(S.pinFails>=5){S.pinFails=0;ui.pw=true;save();render();toast('Too many tries. Sign in with your password.')}else{er.textContent='That PIN is not right. '+(5-S.pinFails)+' tries left.';document.getElementById('lpin').value='';document.getElementById('lpin').focus()}}}
  if(f.id==='pinform'){const m=me(),mode=f.dataset.mode,g=id=>document.getElementById(id)?.value||'',er=document.getElementById('pinferr'),a=g('pin-a'),b=g('pin-b');
   if(mode==='change'&&m.pin!==pinHash(m.id,g('pin-cur'))){er.textContent='Your current PIN is not right.';return}
@@ -786,7 +859,7 @@ document.addEventListener('submit',e=>{
 });
 /* one alert open at a time in History and Alerts */
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.classList.contains('h')||!d.open)return;document.querySelectorAll('details.h[open]').forEach(o=>{if(o!==d)o.open=false});const r=d.getBoundingClientRect(),top=parseFloat(getComputedStyle(document.body).paddingTop)||0;if(r.top<top||r.top>innerHeight*.6)d.scrollIntoView({block:'start'});window.scrollBy(0,0)},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&layer.innerHTML&&!layer.querySelector('.incoming'))close()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const sh=layer.querySelector('.sheet');if(sh){sh.remove();return}if(layer.innerHTML&&!layer.querySelector('.incoming'))close()});
 window.addEventListener('hashchange',()=>{close();render();window.scrollTo(0,0)});
 if(!window.lucide){const s=document.querySelector('script[src*=lucide]');s&&s.addEventListener('load',icons)}
 render();
