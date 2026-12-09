@@ -262,6 +262,7 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .hreq dt{color:var(--mute);font-size:14px;font-weight:600}
 .hreq dd{margin:0}
 .hreq>.btn{justify-self:start}
+.psent{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .needbtn{display:inline-flex;align-items:center;gap:4px;border:1px solid color-mix(in srgb,var(--crit) 45%,var(--line));background:color-mix(in srgb,var(--crit) 8%,var(--surface));color:var(--redink);border-radius:999px;min-height:36px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer}
 .needbtn .lucide{width:16px;height:16px}
 @media(max-width:600px){.hrtop{grid-template-columns:auto minmax(0,1fr)}.hrtop>.btn,.hrtop>.small{grid-column:1/-1;justify-self:start}}
@@ -470,7 +471,7 @@ function seedMore(P,G){
  const now=Date.now(),d=864e5,h=36e5,all={all:true,depts:[],groups:[],users:[]};
  const rows=[
   {id:'h4',t:now-1*d-4*h,tpl:'fire',by:'Dana Thistlewood',aud:all,loc:'Loehe Hall, 2nd floor',det:'A small fire in a second-floor kitchenette has been put out. Loehe Hall has been evacuated while firefighters check for smoke. Stay out until Public Safety gives the all-clear.'},
-  {id:'h5',t:now-4*d-2*h,tpl:'medical',by:'Dana Thistlewood',aud:all,loc:'Wambsganss Gym',det:'Paramedics are treating a person at Wambsganss Gym. Keep the main entrance and the parking lane clear for the ambulance.'},
+  {id:'h5',t:now-4*d-2*h,tpl:'medical',by:'Dana Thistlewood',aud:all,loc:'Gymnasium',det:'Paramedics are treating a person at the Gymnasium. Keep the main entrance and the parking lane clear for the ambulance.'},
   {id:'h6',t:now-12*d-6*h,tpl:'wildlife',by:'Dana Thistlewood',aud:all,loc:'Trail along the river',det:'A coyote was seen at dusk on the trail along the river. Keep your distance and walk with others after dark.'},
   {id:'h7',t:now-16*d-1*h,tpl:'general',by:'Marcus Fernwick',aud:all,loc:'Kramer Chapel, lower level',det:'The lower level of Kramer Chapel is closed while a water leak is repaired. Use the main entrance for services.'},
   {id:'h8',t:now-30*d-5*h,tpl:'hazmat',by:'Dana Thistlewood',aud:all,loc:'Maintenance building',det:'A cleaning chemical spilled in the Maintenance building. The area is blocked off and the fire department is cleaning it up. Stay away from the Maintenance building until further notice.'},
@@ -482,23 +483,37 @@ function seedMore(P,G){
   return {id:r.id,t:r.t,tpl:r.tpl,title:t.name,by:r.by,aud:label,loc:r.loc,det:r.det,counts,total:list.length,status:'sent',acks:{safe:t.sev==='crit'?Math.round(list.length*.7):0,help:r.tpl==='fire'?1:0},comp:{id:r.tpl,aud:r.aud}}});
 }
 /* sample help requests on past alerts */
+/* every help request also goes to Public Safety on every channel */
+const HELPCH=['sms','push','email','desktop','voice'];
+function psNotify(P){const ps=P.filter(p=>p.role==='ps');return {people:ps.length,counts:Object.fromEntries(HELPCH.map(k=>[k,ps.filter(p=>k==='sms'||k==='voice'?!!p.phone&&p.prefs?.[k]!==false:k==='email'?!!p.email:k==='push'?p.push:p.desktop).length]))}}
+const helpMsg=(r,h)=>`TRUMPET HELP REQUEST: ${r.name} needs help during the ${h.title} alert. Where: ${(r.where||'not given').replace(/[.\s]+$/,'')}. Needs: ${(r.need||'not given').replace(/[.\s]+$/,'')}. Call: ${r.phone||'no phone on file'}.`;
 function seedHelps(H,P){
- const pick=(f,n)=>P.filter(f)[n]||P[0],now=Date.now();
- const add=(id,reqs)=>{const h=H.find(x=>x.id===id);if(!h||h.helps)return;h.helps=reqs;h.acks.help=reqs.length};
- const a=pick(p=>p.dept==='Residential Students'&&p.phone,3),b=pick(p=>p.dept==='Faculty'&&p.phone,5);
- const t4=H.find(x=>x.id==='h4')?.t||now,t2=H.find(x=>x.id==='h2')?.t||now;
- add('h4',[{id:'r1',uid:a.id,name:a.name,phone:a.phone,where:'Loehe Hall, 2nd floor, room 214',need:'Smoke in the hallway and my door feels hot. I\'m staying in my room with a towel under the door.',t:t4+4*60e3,done:false}]);
- add('h2',[{id:'r2',uid:b.id,name:b.name,phone:b.phone,where:'Luther Hall, lower level office',need:'The power is out and it\'s completely dark down here. I use a wheelchair and can\'t get up the stairs on my own.',t:t2+9*60e3,done:true}]);
+ const by=(f,n)=>P.filter(f)[n]||P[0],res=d=>p=>p.dept===d&&p.phone,ps=psNotify(P);
+ const R=[
+  ['h4',4,by(res('Residential Students'),3),'Loehe Hall, 2nd floor, room 214','Smoke in the hallway and my door feels hot. I\'m staying in my room with a towel under the door.',false],
+  ['h4',6,by(res('Residential Students'),7),'Loehe Hall, 2nd floor, west stairwell','I\'m trapped. The stairwell door at the bottom won\'t open and the hallway is full of smoke.',false],
+  ['h4',11,by(res('Administration & Staff'),2),'Student Commons, outside the front doors','Someone else is hurt. A student breathed in smoke and is coughing badly.',true],
+  ['h5',3,by(res('Administration & Staff'),5),'Gymnasium, main entrance','The ambulance is here but the gate to the entrance is locked. We need someone with a key.',true],
+  ['h3',35,by(res('Commuter Students'),2),'Library parking lot','My car is stuck in the snow and I can\'t get it out. I\'m waiting inside the Library.',true],
+  ['h3',52,by(res('Residential Students'),11),'Pieper Hall, 1st floor lounge','The heat is off in our hall and it\'s getting very cold. Six of us are in the lounge.',true],
+  ['h2',9,by(res('Faculty'),5),'Luther Hall, lower level office','The power is out and it\'s completely dark down here. I use a wheelchair and can\'t get up the stairs on my own.',true],
+  ['h2',14,by(res('Residential Students'),15),'Library, 2nd floor study rooms','I\'m in the stairwell and it\'s completely dark. I can\'t see the way out.',true],
+  ['h6',22,by(res('Residential Students'),19),'Trail behind the Dining Hall','Someone else is hurt. A coyote scratched a student\'s arm on the trail. We\'re walking to the Dining Hall.',true],
+  ['h8',7,by(res('Facilities & Grounds'),3),'Maintenance building, loading dock','I need medical help. I got the cleaner on my hands and arms and they\'re burning.',true]];
+ const groups={};
+ R.forEach(([hid,min,p,where,need,done],k)=>{const h=H.find(x=>x.id===hid);if(!h)return;(groups[hid]=groups[hid]||[]).push({id:'s'+(k+1),uid:p.id,name:p.name,phone:p.phone,where,need,t:h.t+min*60e3,done,ps})});
+ H.forEach(h=>{const mine=(h.helps||[]).filter(r=>!/^(r[12]|s\d+)$/.test(r.id));if(groups[h.id]||mine.length){h.helps=(groups[h.id]||[]).concat(mine);h.acks.help=h.helps.length}});
+ const g=H.find(x=>x.id==='h5');if(g&&g.loc==='Wambsganss Gym'){g.loc='Gymnasium';g.det=g.det.replace('Wambsganss Gym','the Gymnasium')}
 }
 /* state */
 const KEY='trumpet-demo-v3';
 let S;
-function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:(()=>{const H=seedHistory().concat(seedMore(P,G));seedHelps(H,P);return H})(),mig3:true,mig5:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
+function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:(()=>{const H=seedHistory().concat(seedMore(P,G));seedHelps(H,P);return H})(),mig3:true,mig5:true,mig6:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.people)S=fresh();
 if(!S.mig1){const t=S.tpls.find(x=>x.id==='trauma');if(t&&t.sev==='adv'){t.sev='crit';CH.forEach(([k])=>t.channels[k]=true)}S.mig1=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(S.settings.exLoc===undefined){S.settings.exLoc='Loehe Hall, 2nd floor';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-if(!S.mig5){seedHelps(S.history,S.people);S.mig5=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.mig6){seedHelps(S.history,S.people);S.mig5=true;S.mig6=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig4){const st=S.settings;if(!st.psPhone||/^260[.]452[.]2110$/.test(st.psPhone))st.psPhone='260-452-2110';if(st.psExt===undefined)st.psExt='2110';if(st.examples===undefined)st.examples=true;S.mig4=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig3){const add=seedMore(S.people,S.groups).filter(n=>!S.history.some(h=>h.id===n.id));S.history.push(...add);S.mig3=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig2){const B=JSON.parse(BASE);S.tpls.forEach(t=>{const b=B.find(x=>x.id===t.id);if(b){t.lead=b.lead;t.warn=b.warn;t.steps=b.steps}});S.mig2=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -716,9 +731,9 @@ function helpForm(){
 function sendHelp(){
  const h=inH,m=me(),where=document.getElementById('hp-where').value.trim(),need=document.getElementById('hp-need').value.trim();
  const rec=S.history.find(x=>x.id===h?.id);
- if(rec){rec.helps=rec.helps||[];rec.helps.push({id:'r'+Date.now(),uid:m.id,name:m.name,phone:m.phone,where,need,t:Date.now(),done:false});rec.acks.help=(rec.acks.help||0)+1;save();render()}
+ if(rec){rec.helps=rec.helps||[];rec.helps.push({id:'r'+Date.now(),uid:m.id,name:m.name,phone:m.phone,where,need,t:Date.now(),done:false,ps:psNotify(S.people)});rec.acks.help=(rec.acks.help||0)+1;save();render()}
  const box=layer.querySelector('.inbox');
- box.innerHTML=`<span class="pulse">${ic('check')}</span><h1>Help request sent</h1><p style="font-size:19px">Public Safety has your location and message${m.phone?' and will call you at '+esc(m.phone):''}. Stay where you are if it is safe.</p><p>Need to talk to someone now? Call Public Safety at <a href="${telOf(S.settings.psPhone)}" style="color:#fff;font-weight:700">${esc(S.settings.psPhone)}</a>, or <a href="tel:911" style="color:#fff;font-weight:700">911</a> in a life-threatening emergency.</p><div class="acts"><button class="btn w" data-act="close">Close</button><button class="btn" data-act="instr" data-v="${h.comp.id}">${ic('list-checks')}View instructions</button></div>`;icons();
+ box.innerHTML=`<span class="pulse">${ic('check')}</span><h1>Help request sent</h1><p style="font-size:17px">Sent to Public Safety by text, push notification, email, desktop pop-up and voice call.</p><p style="font-size:19px">Public Safety has your location and message${m.phone?' and will call you at '+esc(m.phone):''}. Stay where you are if it is safe.</p><p>Need to talk to someone now? Call Public Safety at <a href="${telOf(S.settings.psPhone)}" style="color:#fff;font-weight:700">${esc(S.settings.psPhone)}</a>, or <a href="tel:911" style="color:#fff;font-weight:700">911</a> in a life-threatening emergency.</p><div class="acts"><button class="btn w" data-act="close">Close</button><button class="btn" data-act="instr" data-v="${h.comp.id}">${ic('list-checks')}View instructions</button></div>`;icons();
 }
 /* full-screen sheets: instructions and help requests */
 function sheet(title,sub,body){
@@ -731,7 +746,7 @@ function openInstr(id){const t=tpl(id);if(!t)return;sheet(esc(t.name),`<span cla
 function openHelps(id){
  const h=S.history.find(x=>x.id===id);if(!h)return;const L=(h.helps||[]).slice().sort((a,b)=>a.done-b.done||b.t-a.t),open=L.filter(r=>!r.done).length;
  const body=L.length?L.map(r=>`<article class="hreq ${r.done?'done':''}"><div class="hrtop"><span class="av">${esc(ini(r.name))}</span><div><b>${esc(r.name)}</b><br><span class="small muted">${esc(fmt(r.t))}${r.done?' · handled':''}</span></div>${r.phone?`<a class="btn sm" href="${telOf(r.phone)}">${ic('phone')}${esc(r.phone)}</a>`:'<span class="small muted">No phone on file</span>'}</div>
- <dl><dt>Where</dt><dd>${r.where?esc(r.where):'<span class="muted">Not given</span>'}</dd><dt>Needs</dt><dd>${r.need?esc(r.need):'<span class="muted">Not given</span>'}</dd></dl>
+ <dl><dt>Where</dt><dd>${r.where?esc(r.where):'<span class="muted">Not given</span>'}</dd><dt>Needs</dt><dd>${r.need?esc(r.need):'<span class="muted">Not given</span>'}</dd></dl>${r.ps?`<div class="psent"><p class="small"><b>Sent to Public Safety</b> · ${r.ps.people} officers · ${HELPCH.map(k=>esc(CH.find(c=>c[0]===k)[1].toLowerCase())+' '+r.ps.counts[k]).join(', ')}</p><p class="msg">${esc(helpMsg(r,h))}</p></div>`:''}
  <button class="btn sm ${r.done?'':'dark'}" data-act="hdone" data-v="${h.id}" data-k="${r.id}">${r.done?'Mark as not handled':ic('check')+'Mark as handled'}</button></article>`).join(''):'<p class="muted">No one has asked for help on this alert.</p>';
  sheet('Help requests',`${esc(h.title)} · ${esc(fmt(h.t))} · ${open} still need${open===1?'s':''} help`,body);
 }
