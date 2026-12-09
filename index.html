@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171b1f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,6 +37,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html{touch-action:manipulation}
+html.locked body{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.scrim,.incoming,.sheet,.notice,.modal,.list{overscroll-behavior:contain}
 #root{min-height:100%;display:grid}
 :root{--pb:calc(40px + env(safe-area-inset-top,0px))}
 body{padding-top:var(--pb)}
@@ -860,7 +863,17 @@ document.addEventListener('submit',e=>{
 /* one alert open at a time in History and Alerts */
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.classList.contains('h')||!d.open)return;document.querySelectorAll('details.h[open]').forEach(o=>{if(o!==d)o.open=false});const r=d.getBoundingClientRect(),top=parseFloat(getComputedStyle(document.body).paddingTop)||0;if(r.top<top||r.top>innerHeight*.6)d.scrollIntoView({block:'start'});window.scrollBy(0,0)},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const sh=layer.querySelector('.sheet');if(sh){sh.remove();return}if(layer.innerHTML&&!layer.querySelector('.incoming'))close()});
-window.addEventListener('hashchange',()=>{close();render();window.scrollTo(0,0)});
+/* freeze the page behind any pop-up so swipes don't scroll it */
+let lockY=0;
+function syncLock(){const n=document.getElementById('notice'),on=!!(layer.firstElementChild||n.firstElementChild),h=document.documentElement;
+ if(on&&!h.classList.contains('locked')){lockY=window.scrollY;document.body.style.top=-lockY+'px';h.classList.add('locked')}
+ else if(!on&&h.classList.contains('locked')){h.classList.remove('locked');document.body.style.top='';window.scrollTo(0,lockY)}}
+const lockObs=new MutationObserver(syncLock);lockObs.observe(layer,{childList:true});lockObs.observe(document.getElementById('notice'),{childList:true});
+/* no pinch or double-tap zoom */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<300&&!e.target.closest('input,textarea,select'))e.preventDefault();lastTap=n},{passive:false});
+window.addEventListener('hashchange',()=>{lockY=0;close();render();window.scrollTo(0,0)});
 if(!window.lucide){const s=document.querySelector('script[src*=lucide]');s&&s.addEventListener('load',icons)}
 render();
 /* start-up safety notice, shown each time the app is opened */
