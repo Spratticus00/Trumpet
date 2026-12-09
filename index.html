@@ -277,6 +277,46 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .sw:last-child{border:0}
 .sw input{width:24px;height:24px;min-height:0;flex:none}
 .gear{width:44px;padding:0}
+.activewrap{position:sticky;top:var(--pb);z-index:6;margin:-8px 0 16px;padding:8px 0;background:var(--canvas);display:grid;gap:12px}
+.allclear{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-radius:var(--r16);background:var(--surface);border:1px solid var(--line);box-shadow:var(--e1);font-size:14px}
+.active{background:var(--raised);border:1px solid var(--line);border-radius:var(--r20);box-shadow:var(--e3);padding:16px;display:grid;gap:12px;max-height:calc(100svh - var(--pb) - 96px);overflow:auto;overscroll-behavior:contain}
+.active.lv-crit{border:2px solid var(--crit)}.active.lv-urg{border:2px solid var(--urg)}.active.lv-adv{border:2px solid var(--adv)}.active.lv-info{border:2px solid var(--info)}
+.ahd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.ahd .bigico{width:48px;height:48px;border-radius:var(--r12)}
+.ahd .bigico .lucide{width:24px;height:24px}
+.aht{display:grid;gap:4px}
+.aht h2{font-size:22px}
+.aloc{font-weight:500;color:var(--mute)}
+.alab{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--redink)}
+.live{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.livechip{gap:4px}.livechip .live{background:#fff}
+.astats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:15px;color:var(--mute)}
+.astats b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.astats .hot,.astats .hot b{color:var(--redink)}
+.alist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.arow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:var(--r12);background:color-mix(in srgb,var(--crit) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--crit) 30%,var(--line))}
+.awhere{display:grid;gap:4px}
+.awhere b{font-size:17px}
+.aacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.anone{color:var(--mute);font-size:15px}
+.rbtn{min-height:44px}
+.sheet.resp .shead h2{font-size:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rlab{font-size:14px;padding:4px 8px;border-radius:999px;font-weight:700}
+.rcount{display:flex;align-items:baseline;gap:12px;padding:16px 20px;border-radius:var(--r16);background:var(--surface);border:1px solid var(--line)}
+.rcount b{font:700 clamp(48px,12vw,72px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.rcount span{font-size:20px;font-weight:600}
+.rcount.hot{border-color:var(--crit);background:color-mix(in srgb,var(--crit) 8%,var(--surface))}.rcount.hot b{color:var(--redink)}
+.arow.big{padding:16px;gap:16px}
+.arow.big .awhere b{font-size:24px;line-height:1.2}
+.arow.big .awhere span:not(.small){font-size:19px}
+.arow.big .aacts .btn{min-height:52px;font-size:17px;padding:0 20px}
+.anone.big{font-size:20px;padding:24px 0}
+.rdone{background:var(--surface);border:1px solid var(--line);border-radius:var(--r12);padding:12px 16px}
+.rdone summary{cursor:pointer;font-weight:600}
+.rdone ul{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--mute)}
+.deact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:600px){.ahd{grid-template-columns:auto minmax(0,1fr)}.rbtn{grid-column:1/-1}.arow{grid-template-columns:minmax(0,1fr)}.aacts{justify-content:flex-start}.aht h2{font-size:19px}.active{max-height:48svh;padding:12px}.astats b{font-size:18px}}
 label.f:has(.pinbox){justify-items:center;text-align:center}
 .setgrid{display:grid;gap:16px;max-width:760px}
 .setgrid>.card{display:grid;gap:16px}
@@ -505,14 +545,17 @@ function seedHelps(H,P){
  H.forEach(h=>{const mine=(h.helps||[]).filter(r=>!/^(r[12]|s\d+)$/.test(r.id));if(groups[h.id]||mine.length){h.helps=(groups[h.id]||[]).concat(mine);h.acks.help=h.helps.length}});
  const g=H.find(x=>x.id==='h5');if(g&&g.loc==='Wambsganss Gym'){g.loc='Gymnasium';g.det=g.det.replace('Wambsganss Gym','the Gymnasium')}
 }
+/* the sample fire is the alert in progress */
+function seedActive(H){const now=Date.now(),f=H.find(x=>x.id==='h4');H.forEach(h=>{h.active=false});if(!f)return;const sh=(now-25*60e3)-f.t;f.t+=sh;(f.helps||[]).forEach(r=>{r.t+=sh});f.active=true;f.helps&&f.helps.forEach((r,i)=>{r.t=f.t+[4,6,11][i%3]*60e3})}
 /* state */
 const KEY='trumpet-demo-v3';
 let S;
-function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:(()=>{const H=seedHistory().concat(seedMore(P,G));seedHelps(H,P);return H})(),mig3:true,mig5:true,mig6:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
+function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:(()=>{const H=seedHistory().concat(seedMore(P,G));seedHelps(H,P);seedActive(H);return H})(),mig3:true,mig5:true,mig6:true,mig7:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.people)S=fresh();
 if(!S.mig1){const t=S.tpls.find(x=>x.id==='trauma');if(t&&t.sev==='adv'){t.sev='crit';CH.forEach(([k])=>t.channels[k]=true)}S.mig1=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(S.settings.exLoc===undefined){S.settings.exLoc='Loehe Hall, 2nd floor';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.mig7){seedActive(S.history);S.mig7=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig6){seedHelps(S.history,S.people);S.mig5=true;S.mig6=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig4){const st=S.settings;if(!st.psPhone||/^260[.]452[.]2110$/.test(st.psPhone))st.psPhone='260-452-2110';if(st.psExt===undefined)st.psExt='2110';if(st.examples===undefined)st.examples=true;S.mig4=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig3){const add=seedMore(S.people,S.groups).filter(n=>!S.history.some(h=>h.id===n.id));S.history.push(...add);S.mig3=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -562,17 +605,39 @@ function vLogin(){
 /* shell */
 function vShell(inner){
  const m=me(),a=isAdmin();
- const items=canAll()?[['send','Send','send'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user']].filter(Boolean):[['alerts','Alerts','bell'],['profile','Profile','circle-user']];
- const cur=route.startsWith('alert-')||route.startsWith('edit-')?'send':route==='settings'?'profile':route;
+ const items=canAll()?[['home','Home','house'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user']].filter(Boolean):[['alerts','Alerts','bell'],['profile','Profile','circle-user']];
+ const cur=route.startsWith('alert-')||route.startsWith('edit-')||route==='send'?'home':route==='settings'?'profile':route;
  return `<div class="app"><nav class="rail"><div class="brand"><img class="bmark" src="icons/icon-192.png" alt="" width="32" height="32">Trumpet</div>${items.map(([h,l,i])=>`<a class="nav ${cur===h?'on':''} ${h==='settings'?'hide-m':''}" href="#${h}">${ic(i)}<span>${l}</span></a>`).join('')}<div class="who"><span class="av">${esc(ini(m.name))}</span><span>${esc(m.name)}<small>${esc(m.dept)}</small></span></div></nav><main>${inner}</main></div>`;
 }
 
 /* send board */
+/* active alerts: pinned on Home until deactivated in History */
+const actives=()=>S.history.filter(h=>h.status==='sent'&&h.active).sort((a,b)=>b.t-a.t);
+function ago(t){const m=Math.max(0,Math.round((Date.now()-t)/60e3));if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr '+(m%60)+' min ago';return fmt(t)}
+function activeHtml(){
+ const A=actives();
+ if(!A.length)return `<div class="allclear"><span class="dot"></span><b>No active alert.</b><span class="muted">When you send an alert, it stays here until you deactivate it in History.</span></div>`;
+ return A.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'},R=(h.helps||[]),open=R.filter(r=>!r.done).sort((a,b)=>b.t-a.t),done=R.length-open.length;
+ return `<section class="active lv-${t.sev}" aria-live="polite"><div class="ahd"><span class="bigico s-${t.sev}">${ic(t.icon)}</span><div class="aht"><p class="alab"><span class="live"></span>Active alert · ${SEV[t.sev]}</p><h2>${esc(h.title)}${h.loc?` <span class="aloc">· ${esc(h.loc)}</span>`:''}</h2><p class="small muted">Sent ${esc(ago(h.t))} by ${esc(h.by)}</p></div><button class="btn red rbtn" data-act="responder" data-v="${h.id}">${ic('maximize-2')}Responder view</button></div>
+ <div class="astats"><span class="${open.length?'hot':''}"><b>${open.length}</b> need help</span><span><b>${h.acks.safe}</b> marked safe</span><span><b>${h.total}</b> notified</span>${done?`<button class="linkbtn" data-act="helps" data-v="${h.id}">${done} handled</button>`:''}</div>
+ ${open.length?`<ol class="alist">${open.map(r=>reqRow(h,r)).join('')}</ol>`:`<p class="anone">No one is waiting for help right now.</p>`}</section>`}).join('');
+}
+function reqRow(h,r,big){return `<li class="arow${big?' big':''}"><div class="awhere"><b>${r.where?esc(r.where):'Location not given'}</b><span>${r.need?esc(r.need):'No details given'}</span><span class="small muted">${esc(r.name)} · ${esc(ago(r.t))}</span></div><div class="aacts">${r.phone?`<a class="btn sm" href="${telOf(r.phone)}" aria-label="Call ${esc(r.name)}">${ic('phone')}Call</a>`:''}<button class="btn sm dark" data-act="hdone2" data-v="${h.id}" data-k="${r.id}">${ic('check')}Handled</button></div></li>`}
+function openResponder(id){
+ const h=S.history.find(x=>x.id===id);if(!h)return;const t=tpl(h.tpl)||{sev:'info'},R=h.helps||[],open=R.filter(r=>!r.done).sort((a,b)=>b.t-a.t),done=R.filter(r=>r.done);
+ const keep=layer.querySelector('.sheet.resp')?.scrollTop||0;
+ sheet(`<span class="rlab s-${t.sev}">${SEV[t.sev]}</span> ${esc(h.title)}`,`${esc(h.loc||'Campus')} · sent ${esc(ago(h.t))} · updated ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`,
+ `<div class="rcount ${open.length?'hot':''}"><b>${open.length}</b><span>${open.length===1?'person needs':'people need'} help</span></div>${open.length?`<ol class="alist">${open.map(r=>reqRow(h,r,true)).join('')}</ol>`:'<p class="anone big">No one is waiting for help right now.</p>'}
+ ${done.length?`<details class="rdone"><summary>${done.length} already handled</summary><ul>${done.map(r=>`<li><b>${esc(r.where||'Location not given')}</b> · ${esc(r.name)} · ${esc(ago(r.t))}</li>`).join('')}</ul></details>`:''}
+ <p class="small muted">This screen updates on its own. Public Safety: <a href="${telOf(S.settings.psPhone)}">${esc(S.settings.psPhone)}</a></p>`);
+ const sh=layer.querySelector('.sheet');sh.classList.add('resp');sh.dataset.id=id;sh.scrollTop=keep;
+}
+function refreshLive(){const w=document.getElementById('activewrap');if(w){w.innerHTML=activeHtml();icons()}const r=layer.querySelector('.sheet.resp');if(r)openResponder(r.dataset.id)}
 function vSend(){
  const m=me(),last=S.history.filter(h=>h.status==='sent').sort((a,b)=>b.t-a.t)[0],pend=S.history.filter(h=>h.status==='pending').length;
  const miss=!m.phone?`<div class="banner"><span>${ic('triangle-alert')} Add your mobile number so you can receive text and voice alerts.</span><a class="btn sm" href="#profile">Update profile</a></div>`:'';
  const pb=pend&&isAdmin()?`<div class="banner"><span>${pend} alert${pend>1?'s':''} from students or faculty waiting for Public Safety approval.</span><a class="btn sm" href="#history">Review</a></div>`:'';
- return `${miss}${pb}<div class="head"><div><h1>Send an alert</h1><p class="muted">${esc(S.settings.campus)} · ${S.people.length} people enrolled</p></div><div class="status"><span class="dot"></span>${last?`Last alert: ${esc(last.title)}, ${esc(fmt(last.t))}`:'No alerts sent yet'}</div></div>
+ return `${miss}${pb}<div class="activewrap" id="activewrap">${activeHtml()}</div><div class="head"><div><h1>Send an alert</h1><p class="muted">${esc(S.settings.campus)} · ${S.people.length} people enrolled</p></div>${last?`<div class="status"><span class="dot" style="background:var(--mute)"></span>Last alert: ${esc(last.title)}, ${esc(fmt(last.t))}</div>`:''}</div>
  ${(()=>{const all=canAll(),key=t=>`<a class="key" href="#alert-${t.id}"><span class="ico s-${t.sev}">${ic(t.icon)}</span><b>${esc(t.name)}${all?'':`<br><span class="small muted" style="font:400 14px Inter,sans-serif">Tell everyone, a group, or one person about an emergency.</span>`}</b>${all?'':`<span><span class="chip s-${t.sev}">${SEV[t.sev]}</span></span>`}</a>`;
  if(!all)return `<div class="board one">${S.tpls.filter(t=>t.id==='general').map(key).join('')}</div><div class="access">${ic('lock')}<p class="small">Other alert types are sent by Public Safety, IT and people they appoint. If anyone is in danger, call 911 first, then Public Safety at ${esc(S.settings.psPhone)}.</p></div>`;
  const rank=t=>{const i=LIKELY.indexOf(t.id);return i<0?99:i};
@@ -590,7 +655,7 @@ function vAlert(id){
  const c=comp,list=resolve(c.aud),cn=counts(list,c.ch),nch=Object.values(c.ch).filter(Boolean).length;
  const stu=false;
  const q=ui.addq.trim().toLowerCase(),sugg=q?S.people.filter(p=>p.name.toLowerCase().includes(q)&&!c.aud.users.includes(p.id)).slice(0,5):[];
- return `<div class="crumbs"><a href="#send">Send</a><span class="muted">/</span><span>${esc(t.name)}</span></div>
+ return `<div class="crumbs"><a href="#home">Home</a><span class="muted">/</span><span>${esc(t.name)}</span></div>
  <div class="ahead"><span class="bigico s-${t.sev}">${ic(t.icon)}</span><div style="flex:1"><h1>${esc(t.name)}</h1><p style="margin-top:8px"><span class="chip s-${t.sev}">${SEV[t.sev]}</span></p></div>${isAdmin()?`<a class="btn" href="#edit-${t.id}">${ic('pencil')}Edit template</a>`:''}</div>
  <div class="cols"><section class="card"><div class="sec"><h2>Where and what</h2><div class="row"><label class="f">Location<input id="c-loc" data-c="loc" value="${esc(c.loc)}" ${S.settings.exLoc?ph('e.g. '+S.settings.exLoc):''}></label></div><label class="f">Details<textarea id="c-det" data-c="det" rows="2">${esc(c.det)}</textarea></label></div>
  <div class="sec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Who gets it</h2><div class="seg"><button data-act="audall" class="${c.aud.all?'on':''}">Everyone</button><button data-act="audpick" class="${c.aud.all?'':'on'}">Choose</button></div></div>
@@ -608,7 +673,7 @@ function vAlert(id){
 function vEdit(id){
  const t=tpl(id);if(!t||!isAdmin())return vSend();
  const st=t.steps.map(([h,it])=>'# '+h+'\n'+it.join('\n')).join('\n\n');
- return `<div class="crumbs"><a href="#send">Send</a><span class="muted">/</span><a href="#alert-${t.id}">${esc(t.name)}</a><span class="muted">/</span><span>Edit</span></div>
+ return `<div class="crumbs"><a href="#home">Home</a><span class="muted">/</span><a href="#alert-${t.id}">${esc(t.name)}</a><span class="muted">/</span><span>Edit</span></div>
  <div class="head"><div><h1>Edit ${esc(t.name)}</h1><p class="muted">Changes apply to every future ${esc(t.name)} alert.</p></div><div class="acts"><button class="btn" data-act="restore" data-v="${t.id}">Restore manual version</button><button class="btn dark" data-act="savetpl" data-v="${t.id}">${ic('save')}Save template</button></div></div>
  <form id="tplf" class="cols"><section class="card"><div class="sec"><div class="row"><label class="f">Alert name<input id="e-name" name="name" value="${esc(t.name)}"></label><label class="f">Severity<select id="e-sev" name="sev">${Object.entries(SEV).map(([k,v])=>`<option value="${k}" ${t.sev===k?'selected':''}>${v}</option>`).join('')}</select></label></div><label class="f">Default details<input id="e-det" name="det" value="${esc(t.det)}"></label></div>
  <div class="sec"><h2>Messages</h2><label class="f">Text message and voice script<textarea id="e-sms" name="sms" rows="3">${esc(t.sms)}</textarea></label><div class="row"><label class="f">Push title<input id="e-pt" name="pushTitle" value="${esc(t.pushTitle)}"></label><label class="f">Email subject<input id="e-sub" name="subject" value="${esc(t.subject)}"></label></div><label class="f">Push and pop-up message<textarea id="e-pb" name="pushBody" rows="2">${esc(t.pushBody)}</textarea></label></div>
@@ -640,9 +705,9 @@ function vGroups(){
 function vHistory(){
  const hs=S.history.slice().sort((a,b)=>b.t-a.t),a=isAdmin();
  return `<div class="head"><div><h1>Alert history</h1><p class="muted">Every alert sent, with delivery and safety check-ins.</p></div></div>
- ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h lv-${t.sev}" name="alerts" ${h.status==='pending'?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
+ ${hs.map(h=>{const t=tpl(h.tpl)||{sev:'info',icon:'bell'};return `<details class="h lv-${t.sev}" name="alerts" ${h.status==='pending'||ui.openH===h.id?'open':''}><summary><span class="bigico s-${t.sev}">${ic(t.icon)}</span><span><b>${esc(h.title)}</b>${h.active&&h.status==='sent'?' <span class="chip s-crit livechip"><span class="live"></span>Active</span>':''}${h.status==='pending'?' <span class="chip pend">Awaiting approval</span>':h.status==='rejected'?' <span class="chip" style="background:var(--panel)">Not sent</span>':''}<br><span class="small muted">${esc(h.loc||'')}${h.loc?' · ':''}to ${esc(h.aud)} · by ${esc(h.by)}</span></span><span class="t">${esc(fmt(h.t))}</span></summary>
  <div class="body"><p class="msg">${esc(camp(h.det))}</p>${h.status==='sent'?`<div class="stats">${Object.entries(h.counts).map(([k,v])=>`<span>${esc(CH.find(c=>c[0]===k)?.[1])}: <b>${v}</b></span>`).join('')}</div><div class="stats"><span>Marked safe: <b>${h.acks.safe}</b></span>${h.acks.help?`<button class="needbtn" data-act="helps" data-v="${h.id}">${ic('life-buoy')}Need help: <b>${h.acks.help}</b>${(h.helps||[]).some(r=>!r.done)?' · open':''}</button>`:'<span>Need help: <b>0</b></span>'}</div>`:''}
- ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
+ ${h.status==='pending'&&a?`<div class="acts"><button class="btn red sm" data-act="approve" data-v="${h.id}">Approve and send</button><button class="btn sm" data-act="reject" data-v="${h.id}">Decline</button></div>`:''}${t.steps?`<div class="rinfo"><h2>What recipients were told</h2>${stepsHtml(t)}</div>`:''}${h.status==='sent'?(h.active?`<div class="deact"><button class="btn red" data-act="deact" data-v="${h.id}">${ic('circle-stop')}Deactivate Alert</button><span class="small muted">Removes it from the Active Alert panel on Home.</span></div>`:h.endedAt?`<p class="small muted deact">Deactivated ${esc(fmt(h.endedAt))} by ${esc(h.endedBy||'')}</p>`:''):''}</div></details>`}).join('')||'<p class="muted">No alerts yet.</p>'}`;
 }
 
 /* alerts received, for people who cannot send */
@@ -693,14 +758,15 @@ function render(){
  renderBar();
  const r=document.getElementById('root');
  if(!me()){r.innerHTML=vLogin();icons();return}
- const h=(location.hash||'#send').slice(1);route=h||'send';
+ const h=(location.hash||'#home').slice(1);route=h||'home';
  if(!canAll()&&route!=='alerts'&&route!=='profile'&&route!=='settings'){location.replace('#alerts');route='alerts'}
  if(canAll()&&route==='alerts')route='history';
+ if(route==='send')route='home';
  if(route==='alerts'){r.innerHTML=vShell(vInbox());icons();return}
  let v;
  if(route.startsWith('alert-'))v=vAlert(route.slice(6));
  else if(route.startsWith('edit-'))v=vEdit(route.slice(5));
- else v=({send:vSend,history:vHistory,people:isAdmin()?vPeople:vSend,groups:isAdmin()?vGroups:vSend,profile:vProfile,settings:vSettings}[route]||vSend)();
+ else v=({home:vSend,send:vSend,history:vHistory,people:isAdmin()?vPeople:vSend,groups:isAdmin()?vGroups:vSend,profile:vProfile,settings:vSettings}[route]||vSend)();
  r.innerHTML=vShell(v);icons();
 }
 function keepFocus(fn){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart;fn();if(id){const e=document.getElementById(id);if(e){e.focus();try{e.setSelectionRange(ss,ss)}catch(x){}}}}
@@ -731,7 +797,7 @@ function helpForm(){
 function sendHelp(){
  const h=inH,m=me(),where=document.getElementById('hp-where').value.trim(),need=document.getElementById('hp-need').value.trim();
  const rec=S.history.find(x=>x.id===h?.id);
- if(rec){rec.helps=rec.helps||[];rec.helps.push({id:'r'+Date.now(),uid:m.id,name:m.name,phone:m.phone,where,need,t:Date.now(),done:false,ps:psNotify(S.people)});rec.acks.help=(rec.acks.help||0)+1;save();render()}
+ if(rec){rec.helps=rec.helps||[];rec.helps.push({id:'r'+Date.now(),uid:m.id,name:m.name,phone:m.phone,where,need,t:Date.now(),done:false,ps:psNotify(S.people)});rec.acks.help=(rec.acks.help||0)+1;save();render();refreshLive()}
  const box=layer.querySelector('.inbox');
  box.innerHTML=`<span class="pulse">${ic('check')}</span><h1>Help request sent</h1><p style="font-size:17px">Sent to Public Safety by text, push notification, email, desktop pop-up and voice call.</p><p style="font-size:19px">Public Safety has your location and message${m.phone?' and will call you at '+esc(m.phone):''}. Stay where you are if it is safe.</p><p>Need to talk to someone now? Call Public Safety at <a href="${telOf(S.settings.psPhone)}" style="color:#fff;font-weight:700">${esc(S.settings.psPhone)}</a>, or <a href="tel:911" style="color:#fff;font-weight:700">911</a> in a life-threatening emergency.</p><div class="acts"><button class="btn w" data-act="close">Close</button><button class="btn" data-act="instr" data-v="${h.comp.id}">${ic('list-checks')}View instructions</button></div>`;icons();
 }
@@ -759,7 +825,7 @@ function confirmSend(){
  <div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="dosend" style="min-height:52px;padding:0 24px;font-size:17px">${ic('megaphone')}${stu?'Submit for approval':'Send now'}</button></div>`);
  setTimeout(()=>document.querySelector('[data-act=dosend]')?.focus(),30);
 }
-function record(c,status){const t=tpl(c.id),list=resolve(c.aud);const h={id:'h'+Date.now(),t:Date.now(),tpl:c.id,title:t.name,by:me().name,aud:audLabel(c.aud),loc:c.loc.trim(),det:fill(c.sms,c),counts:counts(list,c.ch),total:list.length,status,acks:{safe:0,help:0},comp:JSON.parse(JSON.stringify(c))};S.history.push(h);save();return h}
+function record(c,status){const t=tpl(c.id),list=resolve(c.aud);const h={id:'h'+Date.now(),t:Date.now(),tpl:c.id,title:t.name,by:me().name,aud:audLabel(c.aud),loc:c.loc.trim(),det:fill(c.sms,c),counts:counts(list,c.ch),total:list.length,status,active:status==='sent',acks:{safe:0,help:0},comp:JSON.parse(JSON.stringify(c))};S.history.push(h);save();return h}
 function deliver(h){
  const c=h.comp,t=tpl(c.id),list=resolve(c.aud);
  modal(`<h2 id="dh">Sending ${esc(t.name)}…</h2><div class="done"><div class="bars">${Object.entries(h.counts).map(([k,v])=>`<div class="bar"><span>${esc(CH.find(x=>x[0]===k)[1])}</span><span class="track"><span class="fill" data-w="${v?100:0}"></span></span><b data-n="${v}">0</b></div>`).join('')}<p class="small muted" id="dnote">Delivering to ${list.length} people.</p></div>${phone(fill(c.pushTitle,c),fill(c.pushBody,c),c.ch.sms?fill(c.sms,c):'',h.t)}</div><div class="mrow"><button class="btn dark" data-act="finish" data-v="${h.id}">Done</button></div>`,'wide');
@@ -793,7 +859,7 @@ document.addEventListener('click',e=>{
  if(a==='scrim'){if(e.target===el)close();return}
  const c=comp;
  switch(a){
- case 'as':S.me=el.dataset.id;signedIn();save();location.hash='send';render();break;
+ case 'as':S.me=el.dataset.id;signedIn();save();location.hash='home';render();break;
  case 'theme':{try{v==='auto'?localStorage.removeItem('trumpet-theme'):localStorage.setItem('trumpet-theme',v)}catch(x){}v==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',v);render();break}
  case 'usepw':ui.pw=true;render();break;
  case 'usepin':ui.pw=false;render();break;
@@ -810,17 +876,21 @@ document.addEventListener('click',e=>{
  case 'confirm':confirmSend();break;
  case 'close':close();break;
  case 'dosend':{const stu=false;const h=record(comp,stu?'pending':'sent');if(stu){close();toast('Sent to Public Safety for approval');comp=null;go('history')}else deliver(h);break}
- case 'finish':{const h=S.history.find(x=>x.id===v);comp=null;close();const mine=h&&resolve(h.comp.aud).some(p=>p.id===S.me);go('history');if(mine)setTimeout(()=>incoming(h),250);break}
+ case 'finish':{const h=S.history.find(x=>x.id===v);comp=null;close();const mine=h&&resolve(h.comp.aud).some(p=>p.id===S.me);go('home');if(mine)setTimeout(()=>incoming(h),250);break}
  case 'helpform':helpForm();break;
  case 'helpback':incoming(inH);break;
  case 'qk':{const n=document.getElementById('hp-need');if(n){n.value=(n.value.trim()?n.value.trim().replace(/[.]?$/,'. '):'')+v+'.';n.focus()}break}
  case 'instr':openInstr(v);break;
  case 'xsheet':layer.querySelector('.sheet')?.remove();break;
  case 'helps':openHelps(v);break;
+ case 'responder':openResponder(v);break;
+ case 'hdone2':{const h=S.history.find(x=>x.id===v),r=h&&h.helps.find(x=>x.id===el.dataset.k);if(r){r.done=true;save();refreshLive();toast('Marked as handled')}break}
+ case 'deact':{const h=S.history.find(x=>x.id===v);const open=(h.helps||[]).filter(r=>!r.done).length;modal(`<h2>Deactivate ${esc(h.title)}?</h2><p class="muted">It will come off the Active Alert panel on Home. The alert and its help requests stay in History.</p>${open?`<p class="callout">${ic('triangle-alert')}<span>${open} ${open===1?'person is':'people are'} still waiting for help.</span></p>`:''}<div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn red" data-act="deact2" data-v="${h.id}">Deactivate Alert</button></div>`);break}
+ case 'deact2':{const h=S.history.find(x=>x.id===v);h.active=false;h.endedAt=Date.now();h.endedBy=me().name;save();close();ui.openH=h.id;render();ui.openH=null;toast(h.title+' deactivated');break}
  case 'hdone':{const h=S.history.find(x=>x.id===v),r=h&&h.helps.find(x=>x.id===el.dataset.k);if(r){r.done=!r.done;save();render();openHelps(v)}break}
  case 'ack':{const h=S.history.find(x=>x.id===v);if(h&&el.dataset.k){h.acks[el.dataset.k]++;save();toast(el.dataset.k==='safe'?'Marked safe. Thank you.':'Public Safety has been notified that you need help.')}close();render();break}
  case 'test':{const h={id:'test',t:Date.now(),comp:{id:'general',loc:'your devices',det:'This is a test of Trumpet. No action is needed.',pushTitle:'Test alert',pushBody:'{details}',sms:'',ch:{},aud:{all:true,depts:[],groups:[],users:[]}},acks:{safe:0,help:0}};incoming(h);break}
- case 'approve':{const h=S.history.find(x=>x.id===v);h.status='sent';h.t=Date.now();h.by+=' (approved by '+me().name+')';save();render();deliver(h);break}
+ case 'approve':{const h=S.history.find(x=>x.id===v);h.status='sent';h.active=true;h.t=Date.now();h.by+=' (approved by '+me().name+')';save();render();deliver(h);break}
  case 'reject':{const h=S.history.find(x=>x.id===v);h.status='rejected';save();render();toast('Alert declined');break}
  case 'savetpl':saveTpl(v);break;
  case 'restore':{const b=JSON.parse(BASE).find(t=>t.id===v),i=S.tpls.findIndex(t=>t.id===v);S.tpls[i]=b;save();comp=null;render();toast('Restored the manual version');break}
@@ -860,11 +930,11 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
- if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;signedIn();save();location.hash='send';render()}else document.getElementById('lerr').style.display='block'}
+ if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;signedIn();save();location.hash='home';render()}else document.getElementById('lerr').style.display='block'}
  if(f.id==='proff'){const d=new FormData(f),m=me();m.name=String(d.get('name')).trim()||m.name;m.email=String(d.get('email')).trim()||m.email;m.phone=String(d.get('phone')).trim();if(isAdmin())m.dept=d.get('dept');m.push=d.get('push')==='on';m.desktop=d.get('desktop')==='on';m.prefs.sms=d.get('sms')==='on';m.prefs.voice=d.get('voice')==='on';m.voice=!!m.phone;save();render();toast('Profile saved')}
  if(f.id==='setf'){const d=new FormData(f),phn=String(d.get('psPhone')).trim();if(phn.replace(/\D/g,'').length<7){toast('Enter a full Public Safety phone number');return}S.settings.campus=String(d.get('campus')).trim()||S.settings.campus;S.settings.psPhone=phn;S.settings.psExt=String(d.get('psExt')).replace(/\D/g,'');S.settings.examples=d.get('examples')==='on';S.settings.exLoc=String(d.get('exLoc')||'').trim();save();render();toast('Campus settings saved')}
  if(f.id==='helpf'){sendHelp();return}
- if(f.id==='pinlogin'){const p=S.people.find(x=>x.id===S.pinUser),v=document.getElementById('lpin').value,er=document.getElementById('pinerr');if(p&&p.pin===pinHash(p.id,v)){S.me=p.id;signedIn();save();location.hash='send';render()}else{S.pinFails=(S.pinFails||0)+1;save();if(S.pinFails>=5){S.pinFails=0;ui.pw=true;save();render();toast('Too many tries. Sign in with your password.')}else{er.textContent='That PIN is not right. '+(5-S.pinFails)+' tries left.';document.getElementById('lpin').value='';document.getElementById('lpin').focus()}}}
+ if(f.id==='pinlogin'){const p=S.people.find(x=>x.id===S.pinUser),v=document.getElementById('lpin').value,er=document.getElementById('pinerr');if(p&&p.pin===pinHash(p.id,v)){S.me=p.id;signedIn();save();location.hash='home';render()}else{S.pinFails=(S.pinFails||0)+1;save();if(S.pinFails>=5){S.pinFails=0;ui.pw=true;save();render();toast('Too many tries. Sign in with your password.')}else{er.textContent='That PIN is not right. '+(5-S.pinFails)+' tries left.';document.getElementById('lpin').value='';document.getElementById('lpin').focus()}}}
  if(f.id==='pinform'){const m=me(),mode=f.dataset.mode,g=id=>document.getElementById(id)?.value||'',er=document.getElementById('pinferr'),a=g('pin-a'),b=g('pin-b');
   if(mode==='change'&&m.pin!==pinHash(m.id,g('pin-cur'))){er.textContent='Your current PIN is not right.';return}
   if(mode==='reset'&&!g('pin-pw')){er.textContent='Enter your account password.';return}
@@ -888,6 +958,8 @@ const lockObs=new MutationObserver(syncLock);lockObs.observe(layer,{childList:tr
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<300&&!e.target.closest('input,textarea,select'))e.preventDefault();lastTap=n},{passive:false});
+const liveTimer=setInterval(()=>{if(me()&&canAll())refreshLive()},20000);
+window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;try{const m=S.me,n=JSON.parse(e.newValue);n.me=m;S=n;const a=document.activeElement;if(!(a&&a.matches('input,textarea,select'))&&!layer.querySelector('.scrim'))render();refreshLive()}catch(x){}});
 window.addEventListener('hashchange',()=>{lockY=0;close();render();window.scrollTo(0,0)});
 if(!window.lucide){const s=document.querySelector('script[src*=lucide]');s&&s.addEventListener('load',icons)}
 render();
