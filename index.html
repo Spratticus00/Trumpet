@@ -276,7 +276,8 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sw:last-child{border:0}
 .sw input{width:24px;height:24px;min-height:0;flex:none}
-.gear{width:44px;padding:0}
+.gear{width:44px;padding:0;flex:none}
+.head:has(.gear){flex-wrap:nowrap;align-items:flex-start}
 .activewrap{position:sticky;top:var(--pb);z-index:6;margin:-8px 0 16px;padding:8px 0;background:var(--canvas);display:grid;gap:12px}
 .allclear{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-radius:var(--r16);background:var(--surface);border:1px solid var(--line);box-shadow:var(--e1);font-size:14px}
 .active{background:var(--raised);border:1px solid var(--line);border-radius:var(--r20);box-shadow:var(--e3);padding:16px;display:grid;gap:12px;max-height:calc(100svh - var(--pb) - 96px);overflow:auto;overscroll-behavior:contain}
