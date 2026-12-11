@@ -283,8 +283,16 @@ button.av{border:0;padding:0;font:inherit;cursor:zoom-in}
 button.av.pic:focus-visible{outline:3px solid color-mix(in srgb,var(--info) 55%,transparent);outline-offset:2px}
 .av44{width:44px;height:44px;font-size:15px}.av48{width:48px;height:48px;font-size:16px}.av56{width:56px;height:56px;font-size:18px}.av72{width:72px;height:72px;font-size:24px}.av96{width:96px;height:96px;font-size:32px}
 .pname{display:flex;align-items:center;gap:12px}
+.av svg{width:100%;height:100%;display:block;border-radius:50%}
+.lbsvg{width:min(88vw,62vh,560px);aspect-ratio:1;border-radius:var(--r16);overflow:hidden}
+.lbsvg svg{width:100%;height:100%;display:block}
+.memb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:var(--tint);border:1px solid var(--line);font-size:13px;line-height:1.2;white-space:nowrap}
+.tag.grp{background:color-mix(in srgb,var(--info) 10%,var(--surface));border-color:color-mix(in srgb,var(--info) 35%,var(--line))}
+.fs{border:0;padding:0;margin:0;display:grid;gap:8px}.fs legend{font-weight:600;padding:0;margin-bottom:4px}
+div.f{display:grid;gap:8px;font-size:14px;font-weight:500;color:var(--mute)}
 .pphoto{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.arow{grid-template-columns:auto minmax(0,1fr) auto}
 .lightbox{position:fixed;left:0;right:0;bottom:0;top:var(--pb);z-index:70;background:#0b0d0f;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overscroll-behavior:contain}
 .lbhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
 .lbhead>div:first-child{display:grid;gap:4px}.lbhead b{font-size:18px}.lbhead span{font-size:14px;color:#c3cbd1}
@@ -339,8 +347,13 @@ button.av.pic:focus-visible{outline:3px solid color-mix(in srgb,var(--info) 55%,
 .endinfo{display:grid;gap:8px}
 .endnote{display:grid;gap:4px;padding:12px 16px;border-radius:var(--r12);background:var(--tint);border:1px solid var(--line)}
 .endchip{background:var(--tint);color:var(--mute);border:1px solid var(--line)}
+.alist .arow{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.alist .arow.big{align-items:start}.alist .arow.big .aacts{align-self:center}
+td select{min-width:150px}
+th{white-space:nowrap}
+.gedit-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.gedit-head b{white-space:nowrap}
 .deact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:16px;border-top:1px solid var(--line)}
-@media(max-width:600px){.ahd{grid-template-columns:auto minmax(0,1fr)}.rbtn{grid-column:1/-1}.arow{grid-template-columns:auto minmax(0,1fr)}.aacts{grid-column:1/-1;justify-content:flex-start}.aht h2{font-size:19px}.active{max-height:48svh;padding:12px}.astats b{font-size:18px}}
+@media(max-width:600px){.ahd{grid-template-columns:auto minmax(0,1fr)}.rbtn{grid-column:1/-1}.alist .arow{grid-template-columns:auto minmax(0,1fr);align-items:start}.aacts{grid-column:1/-1;justify-content:flex-start}td select{min-width:0}.aht h2{font-size:19px}.active{max-height:48svh;padding:12px}.astats b{font-size:18px}}
 label.f:has(.pinbox){justify-items:center;text-align:center}
 .setgrid{display:grid;gap:16px;max-width:760px}
 .setgrid>.card{display:grid;gap:16px}
@@ -511,7 +524,7 @@ function seedPeople(){
  let n=5;const used=new Set(P.map(p=>p.name));
  for(const [role,dept,k] of plan)for(let i=0;i<k;i++){let nm;do{nm=F[Math.floor(r()*F.length)]+' '+L[Math.floor(r()*L.length)]}while(used.has(nm));used.add(nm);
   const st=role==='student';P.push({id:'u'+n++,name:nm,role,dept,title:st?(dept==='Residential Students'?'Residential student':'Commuter student'):role==='faculty'?'Faculty':role==='ps'?'Public Safety officer':role==='it'?'IT staff':'Staff',phone:r()<.9?'260-555-'+String(1000+Math.floor(r()*8999)).slice(-4):'',push:r()<(st?.82:.7),desktop:!st&&r()<.9})}
- P.forEach(p=>{p.email=p.name.toLowerCase().replace(/[^a-z ]/g,'').replace(' ','.')+'@campus.edu';p.voice=!!p.phone;p.prefs={sms:true,push:true,email:true,desktop:true,voice:true}});
+ P.forEach(p=>{p.sample=true;p.depts=[p.dept];p.email=p.name.toLowerCase().replace(/[^a-z ]/g,'').replace(' ','.')+'@campus.edu';p.voice=!!p.phone;p.prefs={sms:true,push:true,email:true,desktop:true,voice:true}});
  return P;
 }
 function seedGroups(P){
@@ -571,14 +584,18 @@ function seedHelps(H,P){
 }
 /* the sample fire is the alert in progress */
 function seedActive(H){const now=Date.now(),f=H.find(x=>x.id==='h4');H.forEach(h=>{h.active=false});if(!f)return;const sh=(now-25*60e3)-f.t;f.t+=sh;(f.helps||[]).forEach(r=>{r.t+=sh});f.active=true;f.helps&&f.helps.forEach((r,i)=>{r.t=f.t+[4,6,11][i%3]*60e3})}
+/* some people belong to more than one department */
+function seedDepts(P){const add=(f,n,d)=>P.filter(f).slice(0,n).forEach(p=>{p.depts=p.depts||[p.dept];if(!p.depts.includes(d))p.depts.push(d)});
+ add(p=>p.dept==='Faculty',4,'Administration & Staff');add(p=>p.dept==='Information Technology',2,'Administration & Staff');add(p=>p.dept==='Public Safety',2,'Facilities & Grounds');add(p=>p.dept==='Residential Students'&&p.phone,8,'Student Services');add(p=>p.dept==='Commuter Students',3,'Student Services')}
 /* state */
 const KEY='trumpet-demo-v3';
 let S;
-function fresh(){const P=seedPeople(),G=seedGroups(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:(()=>{const H=seedHistory().concat(seedMore(P,G));seedHelps(H,P);seedActive(H);return H})(),mig3:true,mig5:true,mig6:true,mig7:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
+function fresh(){const P=seedPeople(),G=seedGroups(P);seedDepts(P);P.find(p=>p.id==='u3').sender=true;G.find(g=>g.id==='g-ra').members.forEach(i=>P.find(p=>p.id===i).sender=true);P.filter(p=>p.dept==='Facilities & Grounds').slice(0,2).forEach(p=>p.sender=true);return {people:P,depts:DEPTS.slice(),groups:G,tpls:JSON.parse(BASE),history:(()=>{const H=seedHistory().concat(seedMore(P,G));seedHelps(H,P);seedActive(H);return H})(),mig3:true,mig5:true,mig6:true,mig7:true,mig8:true,settings:{campus:'Concordia Theological Seminary, Fort Wayne',psPhone:'260-452-2110',psExt:'2110',examples:true,exLoc:'Loehe Hall, 2nd floor',approval:false},me:null}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.people)S=fresh();
 if(!S.mig1){const t=S.tpls.find(x=>x.id==='trauma');if(t&&t.sev==='adv'){t.sev='crit';CH.forEach(([k])=>t.channels[k]=true)}S.mig1=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(S.settings.exLoc===undefined){S.settings.exLoc='Loehe Hall, 2nd floor';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.mig8){S.people.forEach(p=>{if(/^u\d{1,3}$/.test(p.id)&&!p.noSample)p.sample=true;if(!p.depts)p.depts=[p.dept]});seedDepts(S.people);S.mig8=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig7){seedActive(S.history);S.mig7=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig6){seedHelps(S.history,S.people);S.mig5=true;S.mig6=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(!S.mig4){const st=S.settings;if(!st.psPhone||/^260[.]452[.]2110$/.test(st.psPhone))st.psPhone='260-452-2110';if(st.psExt===undefined)st.psExt='2110';if(st.examples===undefined)st.examples=true;S.mig4=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -598,7 +615,19 @@ const PDB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new 
  del(id){return this.open().then(db=>new Promise(res=>{const t=db.transaction('photos','readwrite');t.objectStore('photos').delete(id);t.oncomplete=res;t.onerror=res}))}};
 const memPhotos={};
 const who=id=>S.people.find(p=>p.id===id);
-function avHtml(p,cls='',click=true){if(!p)return '';const pic=p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo);const inner=pic?`<img src="${p.photo}" alt="">`:esc(ini(p.name||'?'));const c=`av${pic?' pic':''}${cls?' '+cls:''}`;return click&&pic&&p.id?`<button type="button" class="${c}" data-act="photo" data-v="${esc(p.id)}" aria-label="View photo of ${esc(p.name)}">${inner}</button>`:`<span class="${c}">${inner}</span>`}
+const dl=p=>p&&p.depts&&p.depts.length?p.depts:(p&&p.dept?[p.dept]:[]);
+const dtxt=p=>dl(p).join(', ');
+function setDepts(p,list){let L=S.depts.filter(d=>list.includes(d));if(p.dept&&L.includes(p.dept))L=[p.dept,...L.filter(d=>d!==p.dept)];p.depts=L.length?L:[p.dept||S.depts[0]];p.dept=p.depts[0]}
+/* generic illustrated picture for sample accounts: head and shoulders only, no facial features */
+const AVP={skin:['#f6d5bc','#ecc3a2','#dcaa84','#c98f68','#ad7350','#8d593a','#6e432a','#4c2e1e'],hair:['#1f1a17','#3a2a20','#5b3d28','#8a5a2c','#b98b50','#d9c38f','#8f8f8f','#2e2522','#6b2f20'],
+ shirt:['#3a6ea5','#2f7d5b','#b5523b','#6d4c9f','#c9a227','#2c3e50','#cf6d8e','#4f8f8b','#7a7f87','#a83a3a','#e07b39','#355c7d'],bg:['#dfe8f1','#e3efe0','#f3e3d6','#ebe1f3','#f6efd4','#d9e9ea','#f2dfe5','#e4e4e8','#e9f0d8']};
+function avSvg(id){let h=2166136261;for(const c of String(id)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}const r=()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return (h>>>0)/4294967296};const pk=a=>a[Math.floor(r()*a.length)];
+ const sk=pk(AVP.skin),hr=pk(AVP.hair),sh=pk(AVP.shirt),bg=pk(AVP.bg),st=Math.floor(r()*5);
+ const cap='<path d="M32.5 40 C31 22 41 16.5 50 16.5 C60 16.5 69 22 67.5 40 C64 31 58 27.5 50 27.5 C42 27.5 36 31 32.5 40Z" fill="'+hr+'"/>';
+ const back=st===1?'<rect x="30" y="22" width="40" height="46" rx="17" fill="'+hr+'"/>':st===3?'<circle cx="50" cy="35" r="24" fill="'+hr+'"/>':'';
+ const top=st===0||st===1?cap:st===4?cap+'<circle cx="50" cy="15" r="7.5" fill="'+hr+'"/>':st===2?'<path d="M33.5 36 C34 24 42 20 50 20 C58 20 66 24 66.5 36 C62 29 57 26.5 50 26.5 C43 26.5 38 29 33.5 36Z" fill="'+hr+'" opacity=".55"/>':'';
+ return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="100" height="100" fill="'+bg+'"/>'+back+'<path d="M13 101 C13 78 30 67 50 67 C70 67 87 78 87 101Z" fill="'+sh+'"/><rect x="43.5" y="52" width="13" height="17" rx="5" fill="'+sk+'"/><path d="M41 67 Q50 74 59 67" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2.5"/><ellipse cx="50" cy="40" rx="16.5" ry="19" fill="'+sk+'"/>'+top+'</svg>'}
+function avHtml(p,cls='',click=true){if(!p)return '';const real=p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo),pic=real||(!!p.sample&&!!p.id);const inner=real?`<img src="${p.photo}" alt="">`:pic?avSvg(p.id):esc(ini(p.name||'?'));const c=`av${pic?' pic':''}${cls?' '+cls:''}`;return click&&pic&&p.id?`<button type="button" class="${c}" data-act="photo" data-v="${esc(p.id)}" aria-label="View photo of ${esc(p.name)}">${inner}</button>`:`<span class="${c}">${inner}</span>`}
 function thumbOf(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const n=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(im,(im.naturalWidth-n)/2,(im.naturalHeight-n)/2,n,n,0,0,320,320);URL.revokeObjectURL(u);res({thumb:c.toDataURL('image/jpeg',.85),w:im.naturalWidth,h:im.naturalHeight})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('unreadable'))};im.src=u})}
 async function setPhoto(file){
  const m=me();if(!file)return;if(!/^image\//.test(file.type)&&!/\.(jpe?g|png|heic|heif|webp|gif)$/i.test(file.name)){toast('Choose a photo file');return}
@@ -606,11 +635,13 @@ async function setPhoto(file){
  const rec={blob:file,type:file.type,name:file.name,w:t.w,h:t.h,size:file.size,t:Date.now()};
  try{await PDB.put(m.id,rec)}catch(e){memPhotos[m.id]=rec}
  m.photo=t.thumb;m.photoInfo={w:t.w,h:t.h,size:file.size};save();render();toast('Profile picture updated')}
+function openSample(p){layer.querySelector('.lightbox')?.remove();const d=document.createElement('div');d.className='lightbox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Picture of '+p.name);
+ d.innerHTML=`<div class="lbhead"><div><b>${esc(p.name)}</b><span>${esc(dtxt(p))}${p.phone?' · '+esc(p.phone):''}</span></div><div class="acts"><button class="xbtn" data-act="lbclose" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="lbimg" data-act="lbback"><div class="lbsvg">${avSvg(p.id)}</div></div><p class="lbnote">Sample picture for a demo account. A real photo shows here at its original quality.</p>`;layer.appendChild(d);d.querySelector('.xbtn').focus()}
 async function openPhoto(id){
- const p=who(id);if(!p||!p.photo)return;let rec=memPhotos[id];if(!rec){try{rec=await PDB.get(id)}catch(e){}}
+ const p=who(id);if(!p)return;if(!p.photo&&p.sample)return openSample(p);if(!p.photo)return;let rec=memPhotos[id];if(!rec){try{rec=await PDB.get(id)}catch(e){}}
  const url=rec&&rec.blob?URL.createObjectURL(rec.blob):p.photo,dim=rec?`${rec.w} × ${rec.h} pixels, original quality`:'Original not stored on this device; showing the saved copy';
  layer.querySelector('.lightbox')?.remove();const d=document.createElement('div');d.className='lightbox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Photo of '+p.name);
- d.innerHTML=`<div class="lbhead"><div><b>${esc(p.name)}</b><span>${esc(p.dept)}${p.phone?' · '+esc(p.phone):''}</span></div><div class="acts"><button type="button" class="btn sm lbsize" data-act="lbsize">Actual size</button><button class="xbtn" data-act="lbclose" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="lbimg" data-act="lbback"><img alt="Photo of ${esc(p.name)}"></div><p class="lbnote">${esc(dim)}</p>`;
+ d.innerHTML=`<div class="lbhead"><div><b>${esc(p.name)}</b><span>${esc(dtxt(p))}${p.phone?' · '+esc(p.phone):''}</span></div><div class="acts"><button type="button" class="btn sm lbsize" data-act="lbsize">Actual size</button><button class="xbtn" data-act="lbclose" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="lbimg" data-act="lbback"><img alt="Photo of ${esc(p.name)}"></div><p class="lbnote">${esc(dim)}</p>`;
  d.querySelector('img').src=url;d.dataset.url=rec&&rec.blob?url:'';layer.appendChild(d);d.querySelector('.xbtn').focus();
 }
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -623,7 +654,7 @@ const tpl=id=>S.tpls.find(t=>t.id===id);
 const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
 const fmt=t=>{const d=new Date(t);return d.toLocaleDateString([], {month:'short',day:'numeric'})+', '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
 const fill=(s,c)=>camp(s).replaceAll('{location}',c.loc.trim()||'campus').replaceAll('{details}',c.det.trim()||(tpl(c.id)?.det||'')).replace(/\s{2,}/g,' ').trim();
-function resolve(a){if(a.all)return S.people.slice();const ids=new Set(a.users);S.people.forEach(p=>{if(a.depts.includes(p.dept))ids.add(p.id)});S.groups.forEach(g=>{if(a.groups.includes(g.id))g.members.forEach(i=>ids.add(i))});return S.people.filter(p=>ids.has(p.id))}
+function resolve(a){if(a.all)return S.people.slice();const ids=new Set(a.users);S.people.forEach(p=>{if(dl(p).some(d=>a.depts.includes(d)))ids.add(p.id)});S.groups.forEach(g=>{if(a.groups.includes(g.id))g.members.forEach(i=>ids.add(i))});return S.people.filter(p=>ids.has(p.id))}
 function reach(p,ch){if(ch==='sms'||ch==='voice')return !!p.phone&&p.prefs[ch]!==false;if(ch==='email')return !!p.email;if(ch==='push')return p.push;if(ch==='desktop')return p.desktop}
 function counts(list,chs){const o={};CH.forEach(([k])=>{if(chs[k])o[k]=list.filter(p=>reach(p,k)).length});return o}
 function audLabel(a){if(a.all)return 'Everyone';const parts=[...a.depts,...a.groups.map(g=>S.groups.find(x=>x.id===g)?.name).filter(Boolean),...a.users.map(u=>S.people.find(p=>p.id===u)?.name).filter(Boolean)];return parts.join(', ')||'No one'}
@@ -705,9 +736,9 @@ function vAlert(id){
  <div class="ahead"><span class="bigico s-${t.sev}">${ic(t.icon)}</span><div style="flex:1"><h1>${esc(t.name)}</h1><p style="margin-top:8px"><span class="chip s-${t.sev}">${SEV[t.sev]}</span></p></div>${isAdmin()?`<a class="btn" href="#edit-${t.id}">${ic('pencil')}Edit template</a>`:''}</div>
  <div class="cols"><section class="card"><div class="sec"><h2>Where and what</h2><div class="row"><label class="f">Location<input id="c-loc" data-c="loc" value="${esc(c.loc)}" ${S.settings.exLoc?ph('e.g. '+S.settings.exLoc):''}></label></div><label class="f">Details<textarea id="c-det" data-c="det" rows="2">${esc(c.det)}</textarea></label></div>
  <div class="sec"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2>Who gets it</h2><div class="seg"><button data-act="audall" class="${c.aud.all?'on':''}">Everyone</button><button data-act="audpick" class="${c.aud.all?'':'on'}">Choose</button></div></div>
- ${c.aud.all?`<p class="muted">All ${S.people.length} students, faculty and staff.</p>`:`<div><p class="small muted" style="margin-bottom:8px">Departments</p><div class="picks">${S.depts.map(d=>`<button class="pick ${c.aud.depts.includes(d)?'on':''}" data-act="tdep" data-v="${esc(d)}">${esc(d)} <em>${S.people.filter(p=>p.dept===d).length}</em></button>`).join('')}</div></div>
+ ${c.aud.all?`<p class="muted">All ${S.people.length} students, faculty and staff.</p>`:`<div><p class="small muted" style="margin-bottom:8px">Departments</p><div class="picks">${S.depts.map(d=>`<button class="pick ${c.aud.depts.includes(d)?'on':''}" data-act="tdep" data-v="${esc(d)}">${esc(d)} <em>${S.people.filter(p=>dl(p).includes(d)).length}</em></button>`).join('')}</div></div>
  <div><p class="small muted" style="margin-bottom:8px">Groups</p><div class="picks">${S.groups.map(g=>`<button class="pick ${c.aud.groups.includes(g.id)?'on':''}" data-act="tgrp" data-v="${g.id}">${esc(g.name)} <em>${g.members.length}</em></button>`).join('')}</div></div>
- <div><p class="small muted" style="margin-bottom:8px">Individuals</p><div class="picks" style="margin-bottom:8px">${c.aud.users.map(u=>{const p=S.people.find(x=>x.id===u);return p?`<button class="pick on" data-act="rmusr" data-v="${u}">${esc(p.name)} ${ic('x')}</button>`:''}).join('')}</div><input id="addq" data-ui="addq" value="${esc(ui.addq)}" placeholder="Search by name to add a person">${sugg.length?`<div class="sugg">${sugg.map(p=>`<button data-act="addusr" data-v="${p.id}"><span>${esc(p.name)}</span><span class="muted small">${esc(p.dept)}</span></button>`).join('')}</div>`:''}</div>`}
+ <div><p class="small muted" style="margin-bottom:8px">Individuals</p><div class="picks" style="margin-bottom:8px">${c.aud.users.map(u=>{const p=S.people.find(x=>x.id===u);return p?`<button class="pick on" data-act="rmusr" data-v="${u}">${esc(p.name)} ${ic('x')}</button>`:''}).join('')}</div><input id="addq" data-ui="addq" value="${esc(ui.addq)}" placeholder="Search by name to add a person">${sugg.length?`<div class="sugg">${sugg.map(p=>`<button data-act="addusr" data-v="${p.id}"><span>${esc(p.name)}</span><span class="muted small">${esc(dtxt(p))}</span></button>`).join('')}</div>`:''}</div>`}
  <p><b>${list.length}</b> ${list.length===1?'person':'people'} selected</p></div>
  <div class="sec"><h2>How to reach them</h2><div class="chans">${CH.map(([k,l,i])=>`<button class="tog ${c.ch[k]?'on':''}" data-act="tch" data-v="${k}"><span class="box">${c.ch[k]?ic('check'):''}</span><span>${l}<small>${list.filter(p=>reach(p,k)).length} reachable</small></span></button>`).join('')}</div></div>
  <details class="sec"><summary style="cursor:pointer;font-weight:600">Message text <span class="muted small">(${esc(fill(c.sms,c).length)} characters by text)</span></summary><div style="display:grid;gap:12px;margin-top:12px"><label class="f">Text message and voice script<textarea id="c-sms" data-c="sms" rows="3">${esc(c.sms)}</textarea></label><div class="row"><label class="f">Push title<input id="c-pt" data-c="pushTitle" value="${esc(c.pushTitle)}"></label><label class="f">Email subject<input id="c-sub" data-c="subject" value="${esc(c.subject)}"></label></div><label class="f">Push and pop-up message<textarea id="c-pb" data-c="pushBody" rows="2">${esc(c.pushBody)}</textarea></label><p class="small muted">{location} and {details} fill in automatically. The email also includes the full instructions on this page.</p></div></details>
@@ -729,13 +760,13 @@ function vEdit(id){
 
 /* people */
 function vPeople(){
- const q=ui.q.toLowerCase(),rows=S.people.filter(p=>(!q||p.name.toLowerCase().includes(q)||p.email.includes(q))&&(!ui.dept||p.dept===ui.dept)&&(!ui.role||(ui.role==='sender'?p.sender:p.role===ui.role)));
+ const q=ui.q.toLowerCase(),rows=S.people.filter(p=>(!q||p.name.toLowerCase().includes(q)||p.email.includes(q))&&(!ui.dept||dl(p).includes(ui.dept))&&(!ui.role||(ui.role==='sender'?p.sender:p.role===ui.role)));
  const RL={ps:'Public Safety',it:'IT',faculty:'Faculty',staff:'Staff',student:'Student'};
  const noPhone=S.people.filter(p=>!p.phone).length;
  return `<div class="head"><div><h1>People</h1><p class="muted">${S.people.length} enrolled · ${S.people.filter(p=>p.sender).length} appointed senders · ${noPhone} without a mobile number</p></div><div class="acts"><button class="btn dark" data-act="addperson">${ic('user-plus')}Add person</button></div></div>
  <div class="tools"><input id="pq" data-ui="q" value="${esc(ui.q)}" placeholder="Search name or email"><select id="pd" data-ui="dept"><option value="">All departments</option>${S.depts.map(d=>`<option ${ui.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="pr" data-ui="role"><option value="">All roles</option>${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ui.role===k?'selected':''}>${v}</option>`).join('')}<option value="sender" ${ui.role==='sender'?'selected':''}>Appointed senders</option></select></div>
  <p class="small muted" style="margin-bottom:8px">Showing ${rows.length}</p>
- <div class="card tablecard"><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Can send alerts</th><th>Reachable by</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr><td data-l="Name"><span class="pname">${avHtml(p,'av44')}<span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></span></td><td data-l="Department"><select id="dep-${p.id}" data-act-ch="setdept" data-v="${p.id}" aria-label="Department for ${esc(p.name)}">${S.depts.map(d=>`<option ${p.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></td><td data-l="Role"><select id="role-${p.id}" data-act-ch="setrole" data-v="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l="Can send alerts">${p.role==='ps'||p.role==='it'?'<span class="small muted">Always</span>':`<input type="checkbox" id="snd-${p.id}" data-act-ch="setsender" data-v="${p.id}" ${p.sender?'checked':''} aria-label="Let ${esc(p.name)} send alerts">`}</td><td data-l="Reachable by"><span class="reach" title="Text, push, email, desktop"><span class="${p.phone?'y':'n'}">${ic('message-square-text')}</span><span class="${p.push?'y':'n'}">${ic('smartphone')}</span><span class="y">${ic('mail')}</span><span class="${p.desktop?'y':'n'}">${ic('monitor')}</span></span>${p.phone?'':'<span class="small" style="color:var(--redink);margin-left:8px">No phone</span>'}</td><td data-l=""><button class="btn sm" data-act="alertuser" data-v="${p.id}">${ic('megaphone')}Alert</button></td></tr>`).join('')}</tbody></table></div></div>`;
+ <div class="card tablecard"><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Departments and groups</th><th>Role</th><th>Can send alerts</th><th>Reachable by</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr><td data-l="Name"><span class="pname">${avHtml(p,'av44')}<span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></span></td><td data-l="Departments and groups"><div class="memb"><span class="tags">${dl(p).map(d=>`<span class="tag">${esc(d)}</span>`).join('')}${S.groups.filter(g=>g.members.includes(p.id)).map(g=>`<span class="tag grp">${esc(g.name)}</span>`).join('')}</span><button class="btn sm" data-act="memb" data-v="${p.id}" aria-label="Change departments and groups for ${esc(p.name)}">${ic('pencil')}Edit</button></div></td><td data-l="Role"><select id="role-${p.id}" data-act-ch="setrole" data-v="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l="Can send alerts">${p.role==='ps'||p.role==='it'?'<span class="small muted">Always</span>':`<input type="checkbox" id="snd-${p.id}" data-act-ch="setsender" data-v="${p.id}" ${p.sender?'checked':''} aria-label="Let ${esc(p.name)} send alerts">`}</td><td data-l="Reachable by"><span class="reach" title="Text, push, email, desktop"><span class="${p.phone?'y':'n'}">${ic('message-square-text')}</span><span class="${p.push?'y':'n'}">${ic('smartphone')}</span><span class="y">${ic('mail')}</span><span class="${p.desktop?'y':'n'}">${ic('monitor')}</span></span>${p.phone?'':'<span class="small" style="color:var(--redink);margin-left:8px">No phone</span>'}</td><td data-l=""><button class="btn sm" data-act="alertuser" data-v="${p.id}">${ic('megaphone')}Alert</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 /* groups */
@@ -743,7 +774,7 @@ function vGroups(){
  return `<div class="head"><div><h1>Departments and groups</h1><p class="muted">Place people with their peers, then alert a whole group at once.</p></div><button class="btn dark" data-act="newgroup">${ic('plus')}New group</button></div>
  <h2 style="margin-bottom:12px">Custom groups</h2><div class="gl" style="margin-bottom:32px">${S.groups.map(g=>`<div class="card g"><div class="top"><div><h3>${esc(g.name)}</h3><p class="small muted" style="margin-top:4px">${esc(g.desc||'')}</p></div><span class="chip" style="background:var(--panel)">${g.members.length}</span></div><div class="mini">${g.members.slice(0,8).map(i=>{const p=S.people.find(x=>x.id===i);return p?avHtml(p):''}).join('')}${g.members.length>8?`<span class="av">+${g.members.length-8}</span>`:''}</div><div class="acts"><button class="btn sm red" data-act="alertgroup" data-v="${g.id}">${ic('megaphone')}Alert group</button><button class="btn sm" data-act="editgroup" data-v="${g.id}">Edit members</button><button class="btn sm ghost" data-act="delgroup" data-v="${g.id}">Delete</button></div></div>`).join('')}</div>
  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px"><h2>Departments</h2><form id="depf" style="display:flex;gap:8px"><input id="newdep" placeholder="New department name" style="width:240px"><button class="btn" type="submit">Add</button></form></div>
- <div class="deps">${S.depts.map(d=>{const n=S.people.filter(p=>p.dept===d).length;return `<div class="dep"><span><b>${esc(d)}</b><br><span class="small muted">${n} ${n===1?'person':'people'}</span></span><span class="acts"><button class="btn sm" data-act="alertdept" data-v="${esc(d)}" aria-label="Alert ${esc(d)}">${ic('megaphone')}</button>${n?'':`<button class="btn sm ghost" data-act="deldep" data-v="${esc(d)}">Remove</button>`}</span></div>`}).join('')}</div>
+ <div class="deps">${S.depts.map(d=>{const n=S.people.filter(p=>dl(p).includes(d)).length;return `<div class="dep"><span><b>${esc(d)}</b><br><span class="small muted">${n} ${n===1?'person':'people'}</span></span><span class="acts"><button class="btn sm" data-act="alertdept" data-v="${esc(d)}" aria-label="Alert ${esc(d)}">${ic('megaphone')}</button>${n?'':`<button class="btn sm ghost" data-act="deldep" data-v="${esc(d)}">Remove</button>`}</span></div>`}).join('')}</div>
  <p class="foot">Move people between departments on the People page.</p>`;
 }
 
@@ -757,7 +788,7 @@ function vHistory(){
 }
 
 /* alerts received, for people who cannot send */
-function gotIt(h){const m=me();if(h.status!=='sent')return false;if(h.comp)return resolve(h.comp.aud).some(p=>p.id===m.id);return h.aud==='Everyone'||h.aud.split(', ').includes(m.dept)}
+function gotIt(h){const m=me();if(h.status!=='sent')return false;if(h.comp)return resolve(h.comp.aud).some(p=>p.id===m.id);return h.aud==='Everyone'||dl(m).some(d=>h.aud.split(', ').includes(d))}
 function vInbox(){
  const m=me(),hs=S.history.filter(gotIt).sort((a,b)=>b.t-a.t);
  const miss=!m.phone?`<div class="banner"><span>${ic('triangle-alert')} Add your mobile number so you can receive text and voice alerts.</span><a class="btn sm" href="#profile">Update profile</a></div>`:'';
@@ -769,7 +800,7 @@ function vInbox(){
 function vProfile(){
  const m=me();
  return `<div class="head"><div><h1>My profile</h1><p class="muted">Keep these current so emergency alerts reach you.</p></div><a class="btn gear" href="#settings" aria-label="Settings" title="Settings">${ic('settings')}</a></div>
- <form id="proff" class="cols"><section class="card"><div class="sec"><h2>Profile picture</h2><div class="pphoto">${avHtml(m,'av96')}<div class="acts"><button type="button" class="btn" data-act="pickphoto">${ic('camera')}${m.photo?'Change photo':'Add photo'}</button>${m.photo?'<button type="button" class="btn ghost" data-act="rmphoto">Remove</button>':''}</div></div><p class="small muted">A clear, recent photo of your face helps Public Safety and first responders find you. Tap your photo to see it full size.</p><input type="file" id="photofile" accept="image/*" hidden></div><div class="sec"><h2>Contact details</h2><label class="f">Full name<input id="p-name" name="name" value="${esc(m.name)}"></label><label class="f">Campus email<input id="p-email" name="email" type="email" value="${esc(m.email)}"></label><label class="f">Mobile phone<input id="p-phone" name="phone" type="tel" value="${esc(m.phone)}" ${ph('260-555-0100')}></label><label class="f">Department<select id="p-dept" name="dept" ${isAdmin()?'':'disabled'}>${S.depts.map(d=>`<option ${m.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>${isAdmin()?'':'<p class="small muted">Public Safety or IT can change your department.</p>'}<p class="small"><b>Sending access:</b> ${esc(access(m))}</p></div>
+ <form id="proff" class="cols"><section class="card"><div class="sec"><h2>Profile picture</h2><div class="pphoto">${avHtml(m,'av96')}<div class="acts"><button type="button" class="btn" data-act="pickphoto">${ic('camera')}${m.photo?'Change photo':'Add photo'}</button>${m.photo||m.sample?'<button type="button" class="btn ghost" data-act="rmphoto">Remove</button>':''}</div></div><p class="small muted">A clear, recent photo of your face helps Public Safety and first responders find you. Tap your photo to see it full size.</p><input type="file" id="photofile" accept="image/*" hidden></div><div class="sec"><h2>Contact details</h2><label class="f">Full name<input id="p-name" name="name" value="${esc(m.name)}"></label><label class="f">Campus email<input id="p-email" name="email" type="email" value="${esc(m.email)}"></label><label class="f">Mobile phone<input id="p-phone" name="phone" type="tel" value="${esc(m.phone)}" ${ph('260-555-0100')}></label><div class="f"><span>Departments and groups</span><span class="tags">${dl(m).map(d=>`<span class="tag">${esc(d)}</span>`).join('')}${S.groups.filter(g=>g.members.includes(m.id)).map(g=>`<span class="tag grp">${esc(g.name)}</span>`).join('')}</span></div><p class="small muted">${isAdmin()?'Change departments and groups on the People tab.':'Public Safety or IT can change your departments and groups.'}</p><p class="small"><b>Sending access:</b> ${esc(access(m))}</p></div>
  <div class="sec" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" type="submit">Save profile</button><button class="btn" type="button" data-act="test">${ic('bell-ring')}Send me a test alert</button><button class="btn ghost" type="button" data-act="signout">Sign out</button></div></section>
  <section class="card"><h2 style="margin-bottom:8px">Alert channels</h2><p class="small muted" style="margin-bottom:8px">Critical alerts always use every channel you have set up.</p>
  <label class="sw"><span><b>Text messages</b><br><span class="small muted">To your mobile phone</span></span><input type="checkbox" name="sms" ${m.prefs.sms!==false?'checked':''}></label>
@@ -863,7 +894,7 @@ function openHelps(id){
  sheet('Help requests',`${esc(h.title)} · ${esc(fmt(h.t))} · ${open} still need${open===1?'s':''} help`,body);
 }
 /* ending an alert: a sober update to everyone it reached, on the same channels */
-function recips(h){if(h.comp&&h.comp.aud)return resolve(h.comp.aud);if(h.aud==='Everyone')return S.people.slice();const ds=h.aud.split(', ');return S.people.filter(p=>ds.includes(p.dept))}
+function recips(h){if(h.comp&&h.comp.aud)return resolve(h.comp.aud);if(h.aud==='Everyone')return S.people.slice();const ds=h.aud.split(', ');return S.people.filter(p=>dl(p).some(d=>ds.includes(d)))}
 function endText(h){return `TRUMPET UPDATE: The ${h.title} alert${h.loc?' for '+h.loc:''} has ended. Public Safety has handled the situation and it is no longer a threat. Follow any further instructions from Public Safety. Questions: ${S.settings.psPhone}.`}
 function endForm(h){
  const open=(h.helps||[]).filter(r=>!r.done).length,ch=Object.keys(h.counts||{}),a=recips(h).length,all=S.people.length,sc=ui.endScope||'alert';
@@ -886,6 +917,10 @@ function endPopup(h){
  const t=tpl(h.tpl)||{icon:'bell'};
  layer.innerHTML=`<div class="incoming s-end" role="alertdialog" aria-modal="true"><div class="inbox"><span class="pulse still">${ic('circle-stop')}</span><p style="font-weight:600;opacity:.9">TRUMPET UPDATE · ALERT ENDED</p><h1>${esc(h.title)} alert has ended</h1><p style="font-size:19px">${esc(h.end.msg.replace(/^TRUMPET UPDATE:\s*/,''))}</p><div class="acts"><button class="btn w" data-act="close">Ok</button></div><p class="small" style="opacity:.8">This is how the update looks to people who receive it.</p></div></div>`;icons();
 }
+function membForm(id){const p=who(id);if(!p)return;const D=dl(p);
+ modal(`<div class="who2">${avHtml(p,'av48',false)}<div><h2>${esc(p.name)}</h2><p class="small muted">Departments and groups</p></div></div><form id="membf" data-v="${esc(p.id)}" style="display:grid;gap:16px"><fieldset class="fs"><legend>Departments</legend><p class="small muted">Choose at least one. Their current main department stays first.</p><div class="list">${S.depts.map((d,i)=>`<label class="chk"><input type="checkbox" name="d" value="${esc(d)}" ${D.includes(d)?'checked':''}><span>${esc(d)}</span></label>`).join('')}</div></fieldset>
+ <fieldset class="fs"><legend>Groups</legend><div class="list">${S.groups.map(g=>`<label class="chk"><input type="checkbox" name="g" value="${esc(g.id)}" ${g.members.includes(p.id)?'checked':''}><span>${esc(g.name)} <span class="small muted">· ${g.members.length}</span></span></label>`).join('')}</div></fieldset>
+ <p id="memberr" class="err" role="alert"></p><div class="mrow"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn dark" type="submit">Save</button></div></form>`)}
 function confirmSend(){
  const t=tpl(comp.id),c=comp,list=resolve(c.aud),cn=counts(list,c.ch),stu=false;
  modal(`<div style="display:flex;gap:16px;align-items:center"><span class="bigico s-${t.sev}" style="width:56px;height:56px">${ic(t.icon)}</span><div><h2>${stu?'Submit':'Send'} ${esc(t.name)}?</h2><p class="muted small" style="margin-top:4px">To ${esc(audLabel(c.aud))} · ${list.length} people</p></div></div>
@@ -918,8 +953,8 @@ function groupForm(g){
  gEdit=g?{id:g.id,name:g.name,desc:g.desc||'',members:g.members.slice(),q:''}:{id:null,name:'',desc:'',members:[],q:''};groupBody();
 }
 function groupBody(){
- const g=gEdit,q=g.q.toLowerCase(),list=S.people.filter(p=>!q||p.name.toLowerCase().includes(q)||p.dept.toLowerCase().includes(q)).slice(0,80);
- const html=`<h2>${g.id?'Edit group':'New group'}</h2><div class="row"><label class="f">Group name<input id="g-name" data-g="name" value="${esc(g.name)}" ${ph('e.g. Kramer Chapel staff')}></label><label class="f">Description<input id="g-desc" data-g="desc" value="${esc(g.desc)}"></label></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${g.members.length} members</b><input id="g-q" data-g="q" value="${esc(g.q)}" placeholder="Filter by name or department" style="max-width:280px"></div><div class="list">${list.map(p=>`<label class="chk"><input type="checkbox" data-gm="${p.id}" ${g.members.includes(p.id)?'checked':''}><span>${esc(p.name)} <span class="small muted">· ${esc(p.dept)}</span></span></label>`).join('')}</div><div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn dark" data-act="savegroup" ${g.name.trim()?'':'disabled'}>Save group</button></div>`;
+ const g=gEdit,q=g.q.toLowerCase(),list=S.people.filter(p=>!q||p.name.toLowerCase().includes(q)||dtxt(p).toLowerCase().includes(q)).slice(0,80);
+ const html=`<h2>${g.id?'Edit group':'New group'}</h2><div class="row"><label class="f">Group name<input id="g-name" data-g="name" value="${esc(g.name)}" ${ph('e.g. Kramer Chapel staff')}></label><label class="f">Description<input id="g-desc" data-g="desc" value="${esc(g.desc)}"></label></div><div class="gedit-head"><b>${g.members.length} members</b><input id="g-q" data-g="q" value="${esc(g.q)}" placeholder="Filter by name or department" style="max-width:280px"></div><div class="list">${list.map(p=>`<label class="chk"><input type="checkbox" data-gm="${p.id}" ${g.members.includes(p.id)?'checked':''}><span>${esc(p.name)} <span class="small muted">· ${esc(dtxt(p))}</span></span></label>`).join('')}</div><div class="mrow"><button class="btn" data-act="close">Cancel</button><button class="btn dark" data-act="savegroup" ${g.name.trim()?'':'disabled'}>Save group</button></div>`;
  const box=layer.querySelector('.modal');if(box)keepFocus(()=>{box.innerHTML=html;icons()});else modal(html,'wide');
 }
 
@@ -958,7 +993,8 @@ document.addEventListener('click',e=>{
  case 'lbback':{if(e.target===el){const l=layer.querySelector('.lightbox');if(l){if(l.dataset.url)URL.revokeObjectURL(l.dataset.url);l.remove()}}break}
  case 'lbsize':{const l=layer.querySelector('.lightbox');l.classList.toggle('full');el.textContent=l.classList.contains('full')?'Fit to screen':'Actual size';break}
  case 'pickphoto':document.getElementById('photofile')?.click();break;
- case 'rmphoto':{const m=me();delete m.photo;delete m.photoInfo;delete memPhotos[m.id];PDB.del(m.id).catch(()=>{});save();render();toast('Profile picture removed');break}
+ case 'rmphoto':{const m=me();delete m.sample;m.noSample=true;delete m.photo;delete m.photoInfo;delete memPhotos[m.id];PDB.del(m.id).catch(()=>{});save();render();toast('Profile picture removed');break}
+ case 'memb':membForm(v);break;
  case 'responder':openResponder(v);break;
  case 'hdone2':{const h=S.history.find(x=>x.id===v),r=h&&h.helps.find(x=>x.id===el.dataset.k);if(r){r.done=true;save();refreshLive();toast('Marked as handled')}break}
  case 'deact':{ui.endScope='alert';ui.endMsg=null;endForm(S.history.find(x=>x.id===v));break}
@@ -1004,16 +1040,17 @@ document.addEventListener('change',e=>{
  const el=e.target;
  if(el.id==='photofile'){setPhoto(el.files&&el.files[0]);el.value='';return}
  if(el.dataset.gm&&gEdit){const i=gEdit.members.indexOf(el.dataset.gm);el.checked?i<0&&gEdit.members.push(el.dataset.gm):i>=0&&gEdit.members.splice(i,1);const b=layer.querySelector('.modal b');if(b)b.textContent=gEdit.members.length+' members';return}
- if(el.dataset.actCh){const p=S.people.find(x=>x.id===el.dataset.v);if(el.dataset.actCh==='setdept')p.dept=el.value;else if(el.dataset.actCh==='setsender')p.sender=el.checked;else p.role=el.value;save();toast(el.dataset.actCh==='setsender'?(p.sender?p.name+' can now send alerts':p.name+' can no longer send alerts'):p.name+' updated');render();if(p.id===S.me)render();return}
+ if(el.dataset.actCh){const p=S.people.find(x=>x.id===el.dataset.v);if(el.dataset.actCh==='setsender')p.sender=el.checked;else p.role=el.value;save();toast(el.dataset.actCh==='setsender'?(p.sender?p.name+' can now send alerts':p.name+' can no longer send alerts'):p.name+' updated');render();if(p.id===S.me)render();return}
  if(el.closest('#tplf')&&el.type==='checkbox'){el.closest('.tog')?.classList.toggle('on',el.checked)}
- if(el.dataset.ui){ui[el.dataset.ui]=el.value;render()}
+ if(el.dataset.ui&&el.isConnected&&ui[el.dataset.ui]!==el.value){ui[el.dataset.ui]=el.value;render()}
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
  if(f.id==='loginf'){const em=document.getElementById('lemail').value.trim().toLowerCase(),p=S.people.find(x=>x.email===em);if(p){S.me=p.id;signedIn();save();location.hash='home';render()}else document.getElementById('lerr').style.display='block'}
- if(f.id==='proff'){const d=new FormData(f),m=me();m.name=String(d.get('name')).trim()||m.name;m.email=String(d.get('email')).trim()||m.email;m.phone=String(d.get('phone')).trim();if(isAdmin())m.dept=d.get('dept');m.push=d.get('push')==='on';m.desktop=d.get('desktop')==='on';m.prefs.sms=d.get('sms')==='on';m.prefs.voice=d.get('voice')==='on';m.voice=!!m.phone;save();render();toast('Profile saved')}
+ if(f.id==='proff'){const d=new FormData(f),m=me();m.name=String(d.get('name')).trim()||m.name;m.email=String(d.get('email')).trim()||m.email;m.phone=String(d.get('phone')).trim();m.push=d.get('push')==='on';m.desktop=d.get('desktop')==='on';m.prefs.sms=d.get('sms')==='on';m.prefs.voice=d.get('voice')==='on';m.voice=!!m.phone;save();render();toast('Profile saved')}
  if(f.id==='setf'){const d=new FormData(f),phn=String(d.get('psPhone')).trim();if(phn.replace(/\D/g,'').length<7){toast('Enter a full Public Safety phone number');return}S.settings.campus=String(d.get('campus')).trim()||S.settings.campus;S.settings.psPhone=phn;S.settings.psExt=String(d.get('psExt')).replace(/\D/g,'');S.settings.examples=d.get('examples')==='on';S.settings.exLoc=String(d.get('exLoc')||'').trim();save();render();toast('Campus settings saved')}
  if(f.id==='helpf'){sendHelp();return}
+ if(f.id==='membf'){const p=who(f.dataset.v),d=[...f.querySelectorAll('input[name=d]:checked')].map(x=>x.value),g=[...f.querySelectorAll('input[name=g]:checked')].map(x=>x.value);if(!d.length){document.getElementById('memberr').textContent='Choose at least one department.';return}setDepts(p,d);S.groups.forEach(gr=>{const has=gr.members.includes(p.id);if(g.includes(gr.id)&&!has)gr.members.push(p.id);if(!g.includes(gr.id)&&has)gr.members=gr.members.filter(x=>x!==p.id)});save();close();render();toast(p.name+' updated');return}
  if(f.id==='pinlogin'){const p=S.people.find(x=>x.id===S.pinUser),v=document.getElementById('lpin').value,er=document.getElementById('pinerr');if(p&&p.pin===pinHash(p.id,v)){S.me=p.id;signedIn();save();location.hash='home';render()}else{S.pinFails=(S.pinFails||0)+1;save();if(S.pinFails>=5){S.pinFails=0;ui.pw=true;save();render();toast('Too many tries. Sign in with your password.')}else{er.textContent='That PIN is not right. '+(5-S.pinFails)+' tries left.';document.getElementById('lpin').value='';document.getElementById('lpin').focus()}}}
  if(f.id==='pinform'){const m=me(),mode=f.dataset.mode,g=id=>document.getElementById(id)?.value||'',er=document.getElementById('pinferr'),a=g('pin-a'),b=g('pin-b');
   if(mode==='change'&&m.pin!==pinHash(m.id,g('pin-cur'))){er.textContent='Your current PIN is not right.';return}
@@ -1023,7 +1060,7 @@ document.addEventListener('submit',e=>{
   if(a!==b){er.textContent='The two PINs do not match.';return}
   m.pin=pinHash(m.id,a);S.pinUser=m.id;S.pinFails=0;save();close();render();toast(mode==='new'?'PIN created. Use it next time you sign in.':'PIN updated')}
  if(f.id==='depf'){const n=document.getElementById('newdep').value.trim();if(n&&!S.depts.includes(n)){S.depts.push(n);save();render();toast('Department added')}}
- if(f.id==='addf'){const d=new FormData(f);const p={id:'u'+Date.now(),name:String(d.get('name')).trim(),email:String(d.get('email')).trim().toLowerCase(),phone:String(d.get('phone')).trim(),dept:d.get('dept'),role:d.get('role'),title:'',push:false,desktop:false,prefs:{sms:true,push:true,email:true,desktop:true,voice:true}};p.voice=!!p.phone;S.people.unshift(p);save();close();render();toast(p.name+' added')}
+ if(f.id==='addf'){const d=new FormData(f);const p={id:'u'+Date.now(),name:String(d.get('name')).trim(),email:String(d.get('email')).trim().toLowerCase(),phone:String(d.get('phone')).trim(),dept:d.get('dept'),depts:[d.get('dept')],role:d.get('role'),title:'',push:false,desktop:false,prefs:{sms:true,push:true,email:true,desktop:true,voice:true}};p.voice=!!p.phone;S.people.unshift(p);save();close();render();toast(p.name+' added')}
 });
 /* one alert open at a time in History and Alerts */
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.classList.contains('h')||!d.open)return;document.querySelectorAll('details.h[open]').forEach(o=>{if(o!==d)o.open=false});const r=d.getBoundingClientRect(),top=parseFloat(getComputedStyle(document.body).paddingTop)||0;if(r.top<top||r.top>innerHeight*.6)d.scrollIntoView({block:'start'});window.scrollBy(0,0)},true);
