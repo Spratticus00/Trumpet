@@ -277,6 +277,24 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .sw:last-child{border:0}
 .sw input{width:24px;height:24px;min-height:0;flex:none}
 .gear{width:44px;padding:0;flex:none}
+button.av{border:0;padding:0;font:inherit;cursor:zoom-in}
+.av.pic{overflow:hidden;background:var(--tint);border:1px solid var(--line)}
+.av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+button.av.pic:focus-visible{outline:3px solid color-mix(in srgb,var(--info) 55%,transparent);outline-offset:2px}
+.av44{width:44px;height:44px;font-size:15px}.av48{width:48px;height:48px;font-size:16px}.av56{width:56px;height:56px;font-size:18px}.av72{width:72px;height:72px;font-size:24px}.av96{width:96px;height:96px;font-size:32px}
+.pname{display:flex;align-items:center;gap:12px}
+.pphoto{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.arow{grid-template-columns:auto minmax(0,1fr) auto}
+.lightbox{position:fixed;left:0;right:0;bottom:0;top:var(--pb);z-index:70;background:#0b0d0f;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overscroll-behavior:contain}
+.lbhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.lbhead>div:first-child{display:grid;gap:4px}.lbhead b{font-size:18px}.lbhead span{font-size:14px;color:#c3cbd1}
+.lbhead .btn{background:#1f2428;color:#fff;border-color:#30363c;box-shadow:none}
+.lightbox .xbtn{background:#1f2428;color:#fff;border-color:#30363c}
+.lbimg{display:grid;place-items:center;overflow:hidden;padding:0 8px;cursor:zoom-out}
+.lbimg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--r8);cursor:default}
+.lightbox.full .lbimg{overflow:auto;place-items:start;cursor:default}
+.lightbox.full .lbimg img{max-width:none;max-height:none;border-radius:0}
+.lbnote{text-align:center;font-size:13px;color:#9ba6af;padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px))}
 .head:has(.gear){flex-wrap:nowrap;align-items:flex-start}
 .activewrap{position:sticky;top:var(--pb);z-index:6;margin:-8px 0 16px;padding:8px 0;background:var(--canvas);display:grid;gap:12px}
 .allclear{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-radius:var(--r16);background:var(--surface);border:1px solid var(--line);box-shadow:var(--e1);font-size:14px}
@@ -322,7 +340,7 @@ td input[type=checkbox]{width:20px;height:20px;min-height:0}
 .endnote{display:grid;gap:4px;padding:12px 16px;border-radius:var(--r12);background:var(--tint);border:1px solid var(--line)}
 .endchip{background:var(--tint);color:var(--mute);border:1px solid var(--line)}
 .deact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:16px;border-top:1px solid var(--line)}
-@media(max-width:600px){.ahd{grid-template-columns:auto minmax(0,1fr)}.rbtn{grid-column:1/-1}.arow{grid-template-columns:minmax(0,1fr)}.aacts{justify-content:flex-start}.aht h2{font-size:19px}.active{max-height:48svh;padding:12px}.astats b{font-size:18px}}
+@media(max-width:600px){.ahd{grid-template-columns:auto minmax(0,1fr)}.rbtn{grid-column:1/-1}.arow{grid-template-columns:auto minmax(0,1fr)}.aacts{grid-column:1/-1;justify-content:flex-start}.aht h2{font-size:19px}.active{max-height:48svh;padding:12px}.astats b{font-size:18px}}
 label.f:has(.pinbox){justify-items:center;text-align:center}
 .setgrid{display:grid;gap:16px;max-width:760px}
 .setgrid>.card{display:grid;gap:16px}
@@ -573,6 +591,28 @@ const camp=str=>{const st=S.settings,ph=st.psPhone||'',ex=(st.psExt||'').trim();
 const ph=t=>S.settings.examples===false?'':` placeholder="${esc(t)}"`;
 const pinHash=(id,pin)=>{let h=2166136261;for(const c of id+':'+pin){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
 const weakPin=v=>/^(\d)\1{3}$/.test(v)||'0123456789'.includes(v)||'9876543210'.includes(v);
+/* profile photos: a small square copy rides along with the person for lists; the original file is kept in IndexedDB for full-size viewing */
+const PDB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{try{const r=indexedDB.open('trumpet-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+ put(id,v){return this.open().then(db=>new Promise((res,rej)=>{const t=db.transaction('photos','readwrite');t.objectStore('photos').put(v,id);t.oncomplete=res;t.onerror=()=>rej(t.error)}))},
+ get(id){return this.open().then(db=>new Promise((res,rej)=>{const q=db.transaction('photos').objectStore('photos').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))},
+ del(id){return this.open().then(db=>new Promise(res=>{const t=db.transaction('photos','readwrite');t.objectStore('photos').delete(id);t.oncomplete=res;t.onerror=res}))}};
+const memPhotos={};
+const who=id=>S.people.find(p=>p.id===id);
+function avHtml(p,cls='',click=true){if(!p)return '';const pic=p.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.photo);const inner=pic?`<img src="${p.photo}" alt="">`:esc(ini(p.name||'?'));const c=`av${pic?' pic':''}${cls?' '+cls:''}`;return click&&pic&&p.id?`<button type="button" class="${c}" data-act="photo" data-v="${esc(p.id)}" aria-label="View photo of ${esc(p.name)}">${inner}</button>`:`<span class="${c}">${inner}</span>`}
+function thumbOf(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const n=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(im,(im.naturalWidth-n)/2,(im.naturalHeight-n)/2,n,n,0,0,320,320);URL.revokeObjectURL(u);res({thumb:c.toDataURL('image/jpeg',.85),w:im.naturalWidth,h:im.naturalHeight})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('unreadable'))};im.src=u})}
+async function setPhoto(file){
+ const m=me();if(!file)return;if(!/^image\//.test(file.type)&&!/\.(jpe?g|png|heic|heif|webp|gif)$/i.test(file.name)){toast('Choose a photo file');return}
+ let t;try{t=await thumbOf(file)}catch(e){toast('That photo could not be opened. Try a JPEG or PNG.');return}
+ const rec={blob:file,type:file.type,name:file.name,w:t.w,h:t.h,size:file.size,t:Date.now()};
+ try{await PDB.put(m.id,rec)}catch(e){memPhotos[m.id]=rec}
+ m.photo=t.thumb;m.photoInfo={w:t.w,h:t.h,size:file.size};save();render();toast('Profile picture updated')}
+async function openPhoto(id){
+ const p=who(id);if(!p||!p.photo)return;let rec=memPhotos[id];if(!rec){try{rec=await PDB.get(id)}catch(e){}}
+ const url=rec&&rec.blob?URL.createObjectURL(rec.blob):p.photo,dim=rec?`${rec.w} × ${rec.h} pixels, original quality`:'Original not stored on this device; showing the saved copy';
+ layer.querySelector('.lightbox')?.remove();const d=document.createElement('div');d.className='lightbox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Photo of '+p.name);
+ d.innerHTML=`<div class="lbhead"><div><b>${esc(p.name)}</b><span>${esc(p.dept)}${p.phone?' · '+esc(p.phone):''}</span></div><div class="acts"><button type="button" class="btn sm lbsize" data-act="lbsize">Actual size</button><button class="xbtn" data-act="lbclose" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="lbimg" data-act="lbback"><img alt="Photo of ${esc(p.name)}"></div><p class="lbnote">${esc(dim)}</p>`;
+ d.querySelector('img').src=url;d.dataset.url=rec&&rec.blob?url:'';layer.appendChild(d);d.querySelector('.xbtn').focus();
+}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=n=>`<i data-lucide="${n}"></i>`;
 const me=()=>S.people.find(p=>p.id===S.me);
@@ -598,14 +638,14 @@ function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 const standalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const ios=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function installTip(){return ios()&&!standalone()?`<p class="install">${ic('share')}<span>Install Trumpet: tap the Share button in Safari, then <b>Add to Home Screen</b>.</span></p>`:''}
-function pinCard(p){return `<div><h2>Welcome back</h2><p class="muted" style="margin-top:8px">Enter your 4-digit PIN.</p></div><div class="who2"><span class="av">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></div><form id="pinlogin" style="display:grid;gap:12px"><label class="f">PIN<input id="lpin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label><p id="pinerr" class="err" role="alert"></p><button class="btn dark" type="submit">Sign in with PIN</button></form><button type="button" class="linkbtn" data-act="usepw">Use password or a different account</button>`}
+function pinCard(p){return `<div><h2>Welcome back</h2><p class="muted" style="margin-top:8px">Enter your 4-digit PIN.</p></div><div class="who2">${avHtml(p,'av48',false)}<span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></div><form id="pinlogin" style="display:grid;gap:12px"><label class="f">PIN<input id="lpin" class="pinbox" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label><p id="pinerr" class="err" role="alert"></p><button class="btn dark" type="submit">Sign in with PIN</button></form><button type="button" class="linkbtn" data-act="usepw">Use password or a different account</button>`}
 function vLogin(){
  const pu=S.pinUser&&S.people.find(p=>p.id===S.pinUser&&p.pin),usePin=pu&&!ui.pw;
  const demo=['u1','u2','u3','u4'].map(id=>S.people.find(p=>p.id===id)).filter(Boolean);
  return `<div class="login"><section class="lpic"><img class="applogo" src="icons/icon-512.png" alt="Trumpet app icon" width="200" height="200"><div><h1>Trumpet</h1><p style="margin-top:12px;font-size:18px">Emergency alerts for ${esc(S.settings.campus)}. Text, push, email, desktop pop-up and voice call, sent from one screen.</p></div></section>
  <section class="lform"><div class="lcard">${usePin?pinCard(pu):`<div><h2>Sign in</h2><p class="muted" style="margin-top:8px">Use your campus account.</p></div>
  <form id="loginf" style="display:grid;gap:12px"><label class="f">Campus email<input id="lemail" type="email" autocomplete="username" ${ph('name@campus.edu')} required></label><label class="f">Password<input id="lpass" type="password" autocomplete="current-password" required></label><p id="lerr" class="small" style="color:var(--redink);display:none">No account found for that email.</p><button class="btn dark" type="submit">Sign in</button></form>${pu?'<button type="button" class="linkbtn" data-act="usepin">Use your PIN instead</button>':''}`}
- ${installTip()}<div class="demo"><p class="small muted">Prototype: tap a sample account to sign in as that role.</p>${demo.map(p=>`<button data-act="as" data-id="${p.id}"><span class="av">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.title)}${' · '+access(p)}</span></span></button>`).join('')}</div></div></section></div>`;
+ ${installTip()}<div class="demo"><p class="small muted">Prototype: tap a sample account to sign in as that role.</p>${demo.map(p=>`<button data-act="as" data-id="${p.id}">${avHtml(p,'',false)}<span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.title)}${' · '+access(p)}</span></span></button>`).join('')}</div></div></section></div>`;
 }
 
 /* shell */
@@ -613,7 +653,7 @@ function vShell(inner){
  const m=me(),a=isAdmin();
  const items=canAll()?[['home','Home','house'],['history','History','history'],a&&['people','People','users'],a&&['groups','Groups','layers'],['profile','Profile','circle-user']].filter(Boolean):[['alerts','Alerts','bell'],['profile','Profile','circle-user']];
  const cur=route.startsWith('alert-')||route.startsWith('edit-')||route==='send'?'home':route==='settings'?'profile':route;
- return `<div class="app"><nav class="rail"><div class="brand"><img class="bmark" src="icons/icon-192.png" alt="" width="32" height="32">Trumpet</div>${items.map(([h,l,i])=>`<a class="nav ${cur===h?'on':''} ${h==='settings'?'hide-m':''}" href="#${h}">${ic(i)}<span>${l}</span></a>`).join('')}<div class="who"><span class="av">${esc(ini(m.name))}</span><span>${esc(m.name)}<small>${esc(m.dept)}</small></span></div></nav><main>${inner}</main></div>`;
+ return `<div class="app"><nav class="rail"><div class="brand"><img class="bmark" src="icons/icon-192.png" alt="" width="32" height="32">Trumpet</div>${items.map(([h,l,i])=>`<a class="nav ${cur===h?'on':''} ${h==='settings'?'hide-m':''}" href="#${h}">${ic(i)}<span>${l}</span></a>`).join('')}<div class="who">${avHtml(m,'',false)}<span>${esc(m.name)}<small>${esc(m.dept)}</small></span></div></nav><main>${inner}</main></div>`;
 }
 
 /* send board */
@@ -628,7 +668,7 @@ function activeHtml(){
  <div class="astats"><span class="${open.length?'hot':''}"><b>${open.length}</b> need help</span><span><b>${h.acks.safe}</b> marked safe</span><span><b>${h.total}</b> notified</span>${done?`<button class="linkbtn" data-act="helps" data-v="${h.id}">${done} handled</button>`:''}</div>
  ${open.length?`<ol class="alist">${open.map(r=>reqRow(h,r)).join('')}</ol>`:`<p class="anone">No one is waiting for help right now.</p>`}</section>`}).join('');
 }
-function reqRow(h,r,big){return `<li class="arow${big?' big':''}"><div class="awhere"><b>${r.where?esc(r.where):'Location not given'}</b><span>${r.need?esc(r.need):'No details given'}</span><span class="small muted">${esc(r.name)} · ${esc(ago(r.t))}</span></div><div class="aacts">${r.phone?`<a class="btn sm" href="${telOf(r.phone)}" aria-label="Call ${esc(r.name)}">${ic('phone')}Call</a>`:''}<button class="btn sm dark" data-act="hdone2" data-v="${h.id}" data-k="${r.id}">${ic('check')}Handled</button></div></li>`}
+function reqRow(h,r,big){return `<li class="arow${big?' big':''}">${avHtml(who(r.uid)||{name:r.name},big?'av72':'av44')}<div class="awhere"><b>${r.where?esc(r.where):'Location not given'}</b><span>${r.need?esc(r.need):'No details given'}</span><span class="small muted">${esc(r.name)} · ${esc(ago(r.t))}</span></div><div class="aacts">${r.phone?`<a class="btn sm" href="${telOf(r.phone)}" aria-label="Call ${esc(r.name)}">${ic('phone')}Call</a>`:''}<button class="btn sm dark" data-act="hdone2" data-v="${h.id}" data-k="${r.id}">${ic('check')}Handled</button></div></li>`}
 function openResponder(id){
  const h=S.history.find(x=>x.id===id);if(!h)return;const t=tpl(h.tpl)||{sev:'info'},R=h.helps||[],open=R.filter(r=>!r.done).sort((a,b)=>b.t-a.t),done=R.filter(r=>r.done);
  const keep=layer.querySelector('.sheet.resp')?.scrollTop||0;
@@ -695,13 +735,13 @@ function vPeople(){
  return `<div class="head"><div><h1>People</h1><p class="muted">${S.people.length} enrolled · ${S.people.filter(p=>p.sender).length} appointed senders · ${noPhone} without a mobile number</p></div><div class="acts"><button class="btn dark" data-act="addperson">${ic('user-plus')}Add person</button></div></div>
  <div class="tools"><input id="pq" data-ui="q" value="${esc(ui.q)}" placeholder="Search name or email"><select id="pd" data-ui="dept"><option value="">All departments</option>${S.depts.map(d=>`<option ${ui.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select><select id="pr" data-ui="role"><option value="">All roles</option>${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${ui.role===k?'selected':''}>${v}</option>`).join('')}<option value="sender" ${ui.role==='sender'?'selected':''}>Appointed senders</option></select></div>
  <p class="small muted" style="margin-bottom:8px">Showing ${rows.length}</p>
- <div class="card tablecard"><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Can send alerts</th><th>Reachable by</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr><td data-l="Name"><span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></td><td data-l="Department"><select id="dep-${p.id}" data-act-ch="setdept" data-v="${p.id}" aria-label="Department for ${esc(p.name)}">${S.depts.map(d=>`<option ${p.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></td><td data-l="Role"><select id="role-${p.id}" data-act-ch="setrole" data-v="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l="Can send alerts">${p.role==='ps'||p.role==='it'?'<span class="small muted">Always</span>':`<input type="checkbox" id="snd-${p.id}" data-act-ch="setsender" data-v="${p.id}" ${p.sender?'checked':''} aria-label="Let ${esc(p.name)} send alerts">`}</td><td data-l="Reachable by"><span class="reach" title="Text, push, email, desktop"><span class="${p.phone?'y':'n'}">${ic('message-square-text')}</span><span class="${p.push?'y':'n'}">${ic('smartphone')}</span><span class="y">${ic('mail')}</span><span class="${p.desktop?'y':'n'}">${ic('monitor')}</span></span>${p.phone?'':'<span class="small" style="color:var(--redink);margin-left:8px">No phone</span>'}</td><td data-l=""><button class="btn sm" data-act="alertuser" data-v="${p.id}">${ic('megaphone')}Alert</button></td></tr>`).join('')}</tbody></table></div></div>`;
+ <div class="card tablecard"><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Can send alerts</th><th>Reachable by</th><th></th></tr></thead><tbody>${rows.map(p=>`<tr><td data-l="Name"><span class="pname">${avHtml(p,'av44')}<span><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email)}</span></span></span></td><td data-l="Department"><select id="dep-${p.id}" data-act-ch="setdept" data-v="${p.id}" aria-label="Department for ${esc(p.name)}">${S.depts.map(d=>`<option ${p.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></td><td data-l="Role"><select id="role-${p.id}" data-act-ch="setrole" data-v="${p.id}" aria-label="Role for ${esc(p.name)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${p.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td data-l="Can send alerts">${p.role==='ps'||p.role==='it'?'<span class="small muted">Always</span>':`<input type="checkbox" id="snd-${p.id}" data-act-ch="setsender" data-v="${p.id}" ${p.sender?'checked':''} aria-label="Let ${esc(p.name)} send alerts">`}</td><td data-l="Reachable by"><span class="reach" title="Text, push, email, desktop"><span class="${p.phone?'y':'n'}">${ic('message-square-text')}</span><span class="${p.push?'y':'n'}">${ic('smartphone')}</span><span class="y">${ic('mail')}</span><span class="${p.desktop?'y':'n'}">${ic('monitor')}</span></span>${p.phone?'':'<span class="small" style="color:var(--redink);margin-left:8px">No phone</span>'}</td><td data-l=""><button class="btn sm" data-act="alertuser" data-v="${p.id}">${ic('megaphone')}Alert</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 /* groups */
 function vGroups(){
  return `<div class="head"><div><h1>Departments and groups</h1><p class="muted">Place people with their peers, then alert a whole group at once.</p></div><button class="btn dark" data-act="newgroup">${ic('plus')}New group</button></div>
- <h2 style="margin-bottom:12px">Custom groups</h2><div class="gl" style="margin-bottom:32px">${S.groups.map(g=>`<div class="card g"><div class="top"><div><h3>${esc(g.name)}</h3><p class="small muted" style="margin-top:4px">${esc(g.desc||'')}</p></div><span class="chip" style="background:var(--panel)">${g.members.length}</span></div><div class="mini">${g.members.slice(0,8).map(i=>{const p=S.people.find(x=>x.id===i);return p?`<span class="av" title="${esc(p.name)}">${esc(ini(p.name))}</span>`:''}).join('')}${g.members.length>8?`<span class="av">+${g.members.length-8}</span>`:''}</div><div class="acts"><button class="btn sm red" data-act="alertgroup" data-v="${g.id}">${ic('megaphone')}Alert group</button><button class="btn sm" data-act="editgroup" data-v="${g.id}">Edit members</button><button class="btn sm ghost" data-act="delgroup" data-v="${g.id}">Delete</button></div></div>`).join('')}</div>
+ <h2 style="margin-bottom:12px">Custom groups</h2><div class="gl" style="margin-bottom:32px">${S.groups.map(g=>`<div class="card g"><div class="top"><div><h3>${esc(g.name)}</h3><p class="small muted" style="margin-top:4px">${esc(g.desc||'')}</p></div><span class="chip" style="background:var(--panel)">${g.members.length}</span></div><div class="mini">${g.members.slice(0,8).map(i=>{const p=S.people.find(x=>x.id===i);return p?avHtml(p):''}).join('')}${g.members.length>8?`<span class="av">+${g.members.length-8}</span>`:''}</div><div class="acts"><button class="btn sm red" data-act="alertgroup" data-v="${g.id}">${ic('megaphone')}Alert group</button><button class="btn sm" data-act="editgroup" data-v="${g.id}">Edit members</button><button class="btn sm ghost" data-act="delgroup" data-v="${g.id}">Delete</button></div></div>`).join('')}</div>
  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px"><h2>Departments</h2><form id="depf" style="display:flex;gap:8px"><input id="newdep" placeholder="New department name" style="width:240px"><button class="btn" type="submit">Add</button></form></div>
  <div class="deps">${S.depts.map(d=>{const n=S.people.filter(p=>p.dept===d).length;return `<div class="dep"><span><b>${esc(d)}</b><br><span class="small muted">${n} ${n===1?'person':'people'}</span></span><span class="acts"><button class="btn sm" data-act="alertdept" data-v="${esc(d)}" aria-label="Alert ${esc(d)}">${ic('megaphone')}</button>${n?'':`<button class="btn sm ghost" data-act="deldep" data-v="${esc(d)}">Remove</button>`}</span></div>`}).join('')}</div>
  <p class="foot">Move people between departments on the People page.</p>`;
@@ -729,7 +769,7 @@ function vInbox(){
 function vProfile(){
  const m=me();
  return `<div class="head"><div><h1>My profile</h1><p class="muted">Keep these current so emergency alerts reach you.</p></div><a class="btn gear" href="#settings" aria-label="Settings" title="Settings">${ic('settings')}</a></div>
- <form id="proff" class="cols"><section class="card"><div class="sec"><h2>Contact details</h2><label class="f">Full name<input id="p-name" name="name" value="${esc(m.name)}"></label><label class="f">Campus email<input id="p-email" name="email" type="email" value="${esc(m.email)}"></label><label class="f">Mobile phone<input id="p-phone" name="phone" type="tel" value="${esc(m.phone)}" ${ph('260-555-0100')}></label><label class="f">Department<select id="p-dept" name="dept" ${isAdmin()?'':'disabled'}>${S.depts.map(d=>`<option ${m.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>${isAdmin()?'':'<p class="small muted">Public Safety or IT can change your department.</p>'}<p class="small"><b>Sending access:</b> ${esc(access(m))}</p></div>
+ <form id="proff" class="cols"><section class="card"><div class="sec"><h2>Profile picture</h2><div class="pphoto">${avHtml(m,'av96')}<div class="acts"><button type="button" class="btn" data-act="pickphoto">${ic('camera')}${m.photo?'Change photo':'Add photo'}</button>${m.photo?'<button type="button" class="btn ghost" data-act="rmphoto">Remove</button>':''}</div></div><p class="small muted">A clear, recent photo of your face helps Public Safety and first responders find you. Tap your photo to see it full size.</p><input type="file" id="photofile" accept="image/*" hidden></div><div class="sec"><h2>Contact details</h2><label class="f">Full name<input id="p-name" name="name" value="${esc(m.name)}"></label><label class="f">Campus email<input id="p-email" name="email" type="email" value="${esc(m.email)}"></label><label class="f">Mobile phone<input id="p-phone" name="phone" type="tel" value="${esc(m.phone)}" ${ph('260-555-0100')}></label><label class="f">Department<select id="p-dept" name="dept" ${isAdmin()?'':'disabled'}>${S.depts.map(d=>`<option ${m.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>${isAdmin()?'':'<p class="small muted">Public Safety or IT can change your department.</p>'}<p class="small"><b>Sending access:</b> ${esc(access(m))}</p></div>
  <div class="sec" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" type="submit">Save profile</button><button class="btn" type="button" data-act="test">${ic('bell-ring')}Send me a test alert</button><button class="btn ghost" type="button" data-act="signout">Sign out</button></div></section>
  <section class="card"><h2 style="margin-bottom:8px">Alert channels</h2><p class="small muted" style="margin-bottom:8px">Critical alerts always use every channel you have set up.</p>
  <label class="sw"><span><b>Text messages</b><br><span class="small muted">To your mobile phone</span></span><input type="checkbox" name="sms" ${m.prefs.sms!==false?'checked':''}></label>
@@ -817,7 +857,7 @@ function sheet(title,sub,body){
 function openInstr(id){const t=tpl(id);if(!t)return;sheet(esc(t.name),`<span class="chip s-${t.sev}">${SEV[t.sev]}</span>`,stepsHtml(t))}
 function openHelps(id){
  const h=S.history.find(x=>x.id===id);if(!h)return;const L=(h.helps||[]).slice().sort((a,b)=>a.done-b.done||b.t-a.t),open=L.filter(r=>!r.done).length;
- const body=L.length?L.map(r=>`<article class="hreq ${r.done?'done':''}"><div class="hrtop"><span class="av">${esc(ini(r.name))}</span><div><b>${esc(r.name)}</b><br><span class="small muted">${esc(fmt(r.t))}${r.done?' · handled':''}</span></div>${r.phone?`<a class="btn sm" href="${telOf(r.phone)}">${ic('phone')}${esc(r.phone)}</a>`:'<span class="small muted">No phone on file</span>'}</div>
+ const body=L.length?L.map(r=>`<article class="hreq ${r.done?'done':''}"><div class="hrtop">${avHtml(who(r.uid)||{name:r.name},'av56')}<div><b>${esc(r.name)}</b><br><span class="small muted">${esc(fmt(r.t))}${r.done?' · handled':''}</span></div>${r.phone?`<a class="btn sm" href="${telOf(r.phone)}">${ic('phone')}${esc(r.phone)}</a>`:'<span class="small muted">No phone on file</span>'}</div>
  <dl><dt>Where</dt><dd>${r.where?esc(r.where):'<span class="muted">Not given</span>'}</dd><dt>Needs</dt><dd>${r.need?esc(r.need):'<span class="muted">Not given</span>'}</dd></dl>${r.ps?`<div class="psent"><p class="small"><b>Sent to Public Safety</b> · ${r.ps.people} officers · ${HELPCH.map(k=>esc(CH.find(c=>c[0]===k)[1].toLowerCase())+' '+r.ps.counts[k]).join(', ')}</p><p class="msg">${esc(helpMsg(r,h))}</p></div>`:''}
  <button class="btn sm ${r.done?'':'dark'}" data-act="hdone" data-v="${h.id}" data-k="${r.id}">${r.done?'Mark as not handled':ic('check')+'Mark as handled'}</button></article>`).join(''):'<p class="muted">No one has asked for help on this alert.</p>';
  sheet('Help requests',`${esc(h.title)} · ${esc(fmt(h.t))} · ${open} still need${open===1?'s':''} help`,body);
@@ -913,6 +953,12 @@ document.addEventListener('click',e=>{
  case 'instr':openInstr(v);break;
  case 'xsheet':layer.querySelector('.sheet')?.remove();break;
  case 'helps':openHelps(v);break;
+ case 'photo':openPhoto(v);break;
+ case 'lbclose':{const l=layer.querySelector('.lightbox');if(l){if(l.dataset.url)URL.revokeObjectURL(l.dataset.url);l.remove()}break}
+ case 'lbback':{if(e.target===el){const l=layer.querySelector('.lightbox');if(l){if(l.dataset.url)URL.revokeObjectURL(l.dataset.url);l.remove()}}break}
+ case 'lbsize':{const l=layer.querySelector('.lightbox');l.classList.toggle('full');el.textContent=l.classList.contains('full')?'Fit to screen':'Actual size';break}
+ case 'pickphoto':document.getElementById('photofile')?.click();break;
+ case 'rmphoto':{const m=me();delete m.photo;delete m.photoInfo;delete memPhotos[m.id];PDB.del(m.id).catch(()=>{});save();render();toast('Profile picture removed');break}
  case 'responder':openResponder(v);break;
  case 'hdone2':{const h=S.history.find(x=>x.id===v),r=h&&h.helps.find(x=>x.id===el.dataset.k);if(r){r.done=true;save();refreshLive();toast('Marked as handled')}break}
  case 'deact':{ui.endScope='alert';ui.endMsg=null;endForm(S.history.find(x=>x.id===v));break}
@@ -956,6 +1002,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const el=e.target;
+ if(el.id==='photofile'){setPhoto(el.files&&el.files[0]);el.value='';return}
  if(el.dataset.gm&&gEdit){const i=gEdit.members.indexOf(el.dataset.gm);el.checked?i<0&&gEdit.members.push(el.dataset.gm):i>=0&&gEdit.members.splice(i,1);const b=layer.querySelector('.modal b');if(b)b.textContent=gEdit.members.length+' members';return}
  if(el.dataset.actCh){const p=S.people.find(x=>x.id===el.dataset.v);if(el.dataset.actCh==='setdept')p.dept=el.value;else if(el.dataset.actCh==='setsender')p.sender=el.checked;else p.role=el.value;save();toast(el.dataset.actCh==='setsender'?(p.sender?p.name+' can now send alerts':p.name+' can no longer send alerts'):p.name+' updated');render();if(p.id===S.me)render();return}
  if(el.closest('#tplf')&&el.type==='checkbox'){el.closest('.tog')?.classList.toggle('on',el.checked)}
@@ -980,7 +1027,7 @@ document.addEventListener('submit',e=>{
 });
 /* one alert open at a time in History and Alerts */
 document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.classList.contains('h')||!d.open)return;document.querySelectorAll('details.h[open]').forEach(o=>{if(o!==d)o.open=false});const r=d.getBoundingClientRect(),top=parseFloat(getComputedStyle(document.body).paddingTop)||0;if(r.top<top||r.top>innerHeight*.6)d.scrollIntoView({block:'start'});window.scrollBy(0,0)},true);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const sh=layer.querySelector('.sheet');if(sh){sh.remove();return}if(layer.innerHTML&&!layer.querySelector('.incoming'))close()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const lb=layer.querySelector('.lightbox');if(lb){if(lb.dataset.url)URL.revokeObjectURL(lb.dataset.url);lb.remove();return}const sh=layer.querySelector('.sheet');if(sh){sh.remove();return}if(layer.innerHTML&&!layer.querySelector('.incoming'))close()});
 /* freeze the page behind any pop-up so swipes don't scroll it */
 let lockY=0;
 function syncLock(){const n=document.getElementById('notice'),on=!!(layer.firstElementChild||n.firstElementChild),h=document.documentElement;
